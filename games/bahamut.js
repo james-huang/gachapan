@@ -98,6 +98,7 @@ export const cards = {
   },
 };
 const monster = (id) => cards[id]?.type === "Monster";
+const quantity = (count, label) => `${count} ${label}${count === 1 ? "" : "s"}`;
 const cact = (id, key, label) =>
   act(id, label || cards[key].title, { card: cards[key] });
 function draw(s, p, count) {
@@ -422,14 +423,18 @@ export const game = {
   },
   status(s, p) {
     if (s.winner) return `${s.winner} wins!`;
-    if (s.phase === "react")
-      return `${s.players[1 - s.turn].name}: cancel ${cards[s.resolving].title}, or let it resolve?`;
+    if (s.phase === "react") {
+      const opponent = s.players[1 - s.turn];
+      return opponent.books
+        ? `${opponent.name}: cancel ${cards[s.resolving].title}, or let it resolve?`
+        : `${opponent.name}: let ${cards[s.resolving].title} resolve.`;
+    }
     if (s.phase === "counter")
-      return `${s.players[s.turn].name}: accept cancellation, or spend two books?`;
+      return `${s.players[s.turn].name}: ${s.players[s.turn].books >= 2 ? "accept cancellation, or spend two books?" : "accept cancellation."}`;
     if (s.phase === "attack")
       return `${s.players[s.turn].name}: choose the next creature to attack.`;
     if (s.phase === "choice")
-      return `${s.players[s.turn].name}: ${s.choice.kind === "discard" ? `discard ${s.choice.remaining} more card(s)` : cards[s.resolving]?.text}`;
+      return `${s.players[s.turn].name}: ${s.choice.kind === "discard" ? `discard ${quantity(s.choice.remaining, "more card")}` : cards[s.resolving]?.text}`;
     if (s.phase === "trim")
       return `${s.players[s.turn].name}: discard down to five.`;
     return `${s.players[s.turn].name}’s turn · ${s.plays} ${s.plays === 1 ? "play" : "plays"} left`;
@@ -445,7 +450,7 @@ export const game = {
   table(s, p) {
     return [
       ...s.players.map((pl, i) => ({
-        title: `${pl.name}${p === i ? " · you" : ""} · ${"♥".repeat(pl.life)} · ${pl.books} books · ${pl.handCount ?? pl.hand.length} cards`,
+        title: `${pl.name}${p === i ? " · you" : ""} · ${"♥".repeat(pl.life) || "0 life"} · ${quantity(pl.books, "book")} · ${quantity(pl.handCount ?? pl.hand.length, "card")}`,
         cards: pl.field.map((id) => cards[id]),
       })),
       {

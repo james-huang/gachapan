@@ -6,6 +6,26 @@ import {namesValid} from '../js/utils.js';
 import {pakumogu,poiyone,henken} from '../games/party.js';
 import jelly from '../games/jelly.js';
 import split from '../games/split.js';
+import bahamut from '../games/bahamut.js';
+
+test('Bahamut reports zero life and filtered hand counts and only offers affordable reactions',()=>{
+ const s=bahamut.setup(['A','B']);
+ s.players[1].life=0;
+ s.players[1].books=1;
+ s.players[1].hand=s.players[1].hand.slice(0,1);
+ const view=bahamut.view(s,0);
+ assert.equal(view.players[1].hand.length,0);
+ assert.equal(bahamut.table(view,0)[1].title,'B · 0 life · 1 book · 1 card');
+ s.phase='react';
+ s.resolving='knife';
+ s.players[1].books=0;
+ assert.equal(bahamut.status(s,1),'B: let Flying Knife resolve.');
+ assert.deepEqual(bahamut.actions(s,1).map(a=>a.id),['allow']);
+ s.phase='counter';
+ s.players[0].books=1;
+ assert.equal(bahamut.status(s,0),'A: accept cancellation.');
+ assert.deepEqual(bahamut.actions(s,0).map(a=>a.id),['accept']);
+});
 
 test('public boards remain visible while private ballots and new food prompts are protected',()=>{
  const s=pakumogu.setup(['A','B','C']);

@@ -1,6 +1,6 @@
 import {preservedDraft} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
-import {namesValid} from './utils.js';
+import {namesValid,randomId} from './utils.js';
 import {privacyKey,shouldCover} from './privacy.js';
 import {resultMarkup} from './result.js';
 import {cardArt,coverArt,captureTable,animateTable} from './art.js';
@@ -267,7 +267,7 @@ function startLocal(g, names) {
   state = nextState;
   snapshot = null;
   viewer = 0;
-  matchId = crypto.randomUUID();
+  matchId = randomId();
   covered = privacyKey(g, state, viewer) !== null;
   disconnected = "";
   revision = 0;
@@ -289,7 +289,7 @@ function restore() {
       Math.min(Number(saved.viewer) || 0, state.players.length - 1),
     );
     covered = privacyKey(game, state, viewer) !== null;
-    matchId = crypto.randomUUID();
+    matchId = randomId();
     snapshot = null;
     disconnected = "";
     const next = game.tick?.(state);
@@ -347,7 +347,7 @@ function wireRoom() {
     const { action, playerIndex } = e.detail;
     if (!isCurrentAction(state, action, matchId, sequences[playerIndex] || 0)) {
       feedback[playerIndex] = {
-        id: crypto.randomUUID(),
+        id: randomId(),
         message: "The table moved on. Please try your choice again.",
       };
       broadcast();
@@ -361,7 +361,7 @@ function wireRoom() {
       broadcast();
     } catch (error) {
       feedback[playerIndex] = {
-        id: crypto.randomUUID(),
+        id: randomId(),
         message: error.message,
       };
       broadcast();
@@ -457,7 +457,7 @@ function renderLobby() {
     if (!valid) return;
     game = g;
     state = g.setup(roster.map((p) => p.name));
-    matchId = crypto.randomUUID();
+    matchId = randomId();
     sequences = roster.map(() => 0);
     feedback = [];
     revision++;
@@ -554,7 +554,7 @@ function renderGame() {
         return;
       }
       state = game.setup(roster.map(player => player.name));
-      matchId = crypto.randomUUID();
+      matchId = randomId();
       sequences = roster.map(() => 0);
       feedback = [];
       revision++;
