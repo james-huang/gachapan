@@ -78,7 +78,7 @@ modalContent.addEventListener("submit", () => {
     notice.hidden = true;
     notice.textContent = "";
   }
-});
+}, true);
 document.querySelector(".modal-close").onclick = closeModal;
 modal.addEventListener("click", (e) => {
   if (e.target === modal) {
