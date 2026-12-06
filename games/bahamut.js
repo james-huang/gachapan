@@ -4,7 +4,7 @@ export const cards = {
     title: "Reflecting Goblin",
     icon: "👺",
     type: "Monster",
-    text: "Reflect damage to your opponent. Hungry Bahamut ignores this protection.",
+    text: "While in play, redirect damage you would take to your opponent. Hungry Bahamut’s 4 damage ignores this protection.",
   },
   baby: {
     title: "Baby Bahamut",
@@ -16,7 +16,7 @@ export const cards = {
     title: "Hungry Bahamut",
     icon: "🐉",
     type: "Monster",
-    text: "Summon only through a spell. At the start of your turn, deal 4 damage.",
+    text: "Cannot be played directly from your hand. Use a spell to summon it. At the start of your turn, deal 4 damage.",
   },
   knife: {
     title: "Flying Knife",
@@ -248,7 +248,10 @@ export const game = {
     "Shuffle 16 cards; deal 5 each. Each player starts with 4 life and 2 cancellation books; 2 books remain in reserve. Choose the first player before starting.",
     "Your turn: resolve your creatures’ attacks, draw 1, play up to 2 cards, then discard down to 5. The first opening skips drawing and allows 1 play. Creature attacks begin on their controller’s next turn.",
     "After a card is announced, its opponent may spend 1 book to cancel it. The active player may spend 2 books to overturn that cancellation. Choose targets only after this exchange. Creature attacks cannot be canceled.",
-    "Hungry Bahamut enters play through a spell. The goblin reflects other damage once; Hungry Bahamut bypasses it. Reach 0 life and you lose immediately. Empty decks recycle the discard, excluding the card being resolved.",
+    "Hungry Bahamut cannot be played directly from your hand. Use a spell to summon it.",
+    "While Reflecting Goblin is in play, damage you would take is dealt to your opponent instead. Hungry Bahamut’s attacks ignore this protection.",
+    "Reach 0 life and you lose immediately.",
+    "An empty draw pile gets refilled with shuffled discarded cards.",
     "Pass the device when the privacy screen appears. During cancellation and inspection, the player making that choice receives the device.",
   ],
   setup(names) {

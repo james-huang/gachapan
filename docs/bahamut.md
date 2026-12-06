@@ -7,7 +7,7 @@ English table reference for はらぺこバハムート, the Japanese two-player
 1. Shuffle all 16 cards. Deal five face down to each player. The remaining six form a shared deck. Hands are private.
 2. Give each player four life tokens and two Books of Cancellation. Put two Books in reserve. The rock-paper-scissors winner chooses who goes first.
 3. Resolve your monsters’ start-of-turn attacks. Draw one card, play up to two, then discard down to five if needed. The first player’s opening turn skips the draw and allows one play before bonuses.
-4. Monsters stay in play until removed. Discard spells and actions after resolving them. When you need to draw from an empty deck, shuffle the discard pile into a new deck.
+4. Monsters stay in play until removed. Discard spells and actions after resolving them. An empty draw pile gets refilled with shuffled discarded cards.
 5. Return one life token per damage taken. You win as soon as your opponent reaches zero life.
 
 ## Books of Cancellation

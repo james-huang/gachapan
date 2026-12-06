@@ -1,4 +1,5 @@
 import {preservedDraft} from './interaction.js';
+import {rulesVisuals} from './rules-visuals.js';
 import {namesValid} from './utils.js';
 import {privacyKey,shouldCover} from './privacy.js';
 import {resultMarkup} from './result.js';
@@ -145,7 +146,7 @@ function home() {
 }
 function rules(g) {
   openModal(
-    `<div class="dialog-art">${coverArt(g.id,{eager:true})}</div><h2>${esc(g.title)}</h2><p class="dialog-sub">${esc(g.subtitle)}</p><ol class="rules-list">${g.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><p class="edition">${esc(g.edition)}</p><div class="rules-source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">Publisher’s rules</a><a href="https://github.com/james-huang/gachapan/tree/main/docs" target="_blank" rel="noopener noreferrer">Translation & edition notes</a></div>`,
+    `<div class="dialog-art">${coverArt(g.id,{eager:true})}</div><h2>${esc(g.title)}</h2><p class="dialog-sub">${esc(g.subtitle)}</p><ol class="rules-list">${g.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol><p class="edition">${esc(g.edition)}</p><div class="rules-source"><a href="${esc(g.source)}" target="_blank" rel="noopener noreferrer">Publisher’s rules</a><a href="https://github.com/james-huang/gachapan/tree/main/docs" target="_blank" rel="noopener noreferrer">Translation & edition notes</a></div>${rulesVisuals(g.id)}`,
     `${g.title} rules`,
   );
 }
