@@ -517,6 +517,7 @@ function actionMarkup(a, index) {
 }
 function renderGame() {
   if (!game) return;
+  const hadResult = !!main.querySelector('[data-result]');
   const previousTable = captureTable(main);
   const previousShell = main.querySelector('[data-game]');
   const previousInput = main.querySelector('[data-draft-action] input');
@@ -555,6 +556,13 @@ function renderGame() {
     }
   }
   if (focusWasInMain && (!inputHadFocus || !draft)) focusGameControl();
+  const result = main.querySelector('[data-result]');
+  if (result && !hadResult && !modal.open) {
+    result.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const heading = result.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
   main.querySelector('[data-jump-moves]')?.addEventListener('click', () => {
     const moves = main.querySelector('.actions-area');
     moves?.scrollIntoView({block: 'start'});
@@ -686,7 +694,13 @@ async function copyInvite() {
     await navigator.clipboard.writeText(url.href);
     toast("Invite link copied.");
   } catch {
-    toast("Room code: " + (room.roomCode || lastRoomCode));
+    openModal(
+      `<h2>Share your table</h2><p class="dialog-sub">Share room code <strong>${esc(room.roomCode || lastRoomCode)}</strong> or copy the invite link below.</p><label for="invite-link">Invite link</label><input id="invite-link" readonly value="${esc(url.href)}"><p class="form-note">Automatic copying is unavailable. The link is selected so you can copy it with your keyboard or touch menu.</p>`,
+      "Share your table",
+    );
+    const input = modalContent.querySelector('#invite-link');
+    input.focus();
+    input.select();
   }
 }
 function leave() {
