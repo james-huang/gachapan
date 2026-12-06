@@ -588,6 +588,15 @@ dialog::backdrop {
   background: #172d3f77;
   backdrop-filter: blur(3px);
 }
+.dialog-notice {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff0e9;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
 .modal-close {
   position: absolute;
   right: 12px;

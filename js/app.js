@@ -50,20 +50,35 @@ const esc = (s) =>
 const button = (text, attrs = "", cls = "") =>
   `<button class="button ${cls}" ${attrs}>${text}</button>`;
 function toast(text) {
-  const el = document.querySelector("#toast");
+  const el = modal.open
+    ? modalContent.querySelector(".dialog-notice")
+    : document.querySelector("#toast");
   el.textContent = text;
   el.hidden = false;
   clearTimeout(toastTimer);
+  if (modal.open) {
+    el.scrollIntoView({ block: "nearest" });
+    return;
+  }
   toastTimer = setTimeout(() => (el.hidden = true), 6500);
 }
 function openModal(content, label) {
-  modalContent.innerHTML = content;
+  clearTimeout(toastTimer);
+  document.querySelector("#toast").hidden = true;
+  modalContent.innerHTML = content + '<p class="dialog-notice" role="alert" hidden></p>';
   modal.setAttribute("aria-label", label);
   if (!modal.open) modal.showModal();
 }
 function closeModal() {
   modal.close();
 }
+modalContent.addEventListener("submit", () => {
+  const notice = modalContent.querySelector(".dialog-notice");
+  if (notice) {
+    notice.hidden = true;
+    notice.textContent = "";
+  }
+});
 document.querySelector(".modal-close").onclick = closeModal;
 modal.addEventListener("click", (e) => {
   if (e.target === modal) {
