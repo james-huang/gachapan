@@ -9,18 +9,18 @@ The account site’s existing `CNAME` is `www.growthalytics.com`; GitHub Pages i
 
 ## The collection
 
-| Game | Players | What is implemented |
-| --- | --- | --- |
-| Hungry Bahamut | 2 | All 16 photographed cards, 4-life setup, cancellation and counter-cancellation, targeted effects, creature timing, deck recycling |
-| SPLIT | 2–8 | Spatial race, geometric solution checks, piece flips, wrong-claim lockouts; original generated puzzles, 12-puzzle matches |
-| Rhyme Party | 2–8 | Word claims, theme changes, peer judging, normal/hard scoring; original English word deck |
-| Pakumogu | 3–7 | Secret food prompts, public food board, guess lockouts, performer and guesser scoring; original 18-food deck |
-| Word Hive / Mitsukaruta | 2–6 | Seven stacks, letter-count verification, peer word judging, collection scoring; English alphabet localization |
-| First Impressions / Henken Tango-cho | 3–8 | Private pointing/volunteer ballots, simultaneous reveal, matched-pair scoring; friendly original prompts |
-| JELLY! / Drop Rainbow | 2–5 | One of the retail collection’s seven games: push-your-luck colors, busts, banking, rainbow ending, tie scoring |
-| Taboo Talk | 2–8 | Hidden personal taboo, breach votes, challenges, elimination, silent five-minute timer; original English taboo prompts |
-| That’s So You! / Poiyone | 2–6 | Cooperative short game, private parent assignments, group guesses, full-match victory; original object deck |
-| Wizard’s Cup | 2 | English rule study and licensed online-play link; no simulator because the complete capsule power/value manifest was not verified |
+| Game                                 | Players | What is implemented                                                                                                               |
+| ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Hungry Bahamut                       | 2       | All 16 photographed cards, 4-life setup, cancellation and counter-cancellation, targeted effects, creature timing, deck recycling |
+| SPLIT                                | 2–8     | Spatial race, geometric solution checks, piece flips, wrong-claim lockouts; original generated puzzles, 12-puzzle matches         |
+| Rhyme Party                          | 2–8     | Word claims, theme changes, peer judging, normal/hard scoring; original English word deck                                         |
+| Pakumogu                             | 3–7     | Secret food prompts, public food board, guess lockouts, performer and guesser scoring; original 18-food deck                      |
+| Word Hive / Mitsukaruta              | 2–6     | Seven stacks, letter-count verification, peer word judging, collection scoring; English alphabet localization                     |
+| First Impressions / Henken Tango-cho | 3–8     | Private pointing/volunteer ballots, simultaneous reveal, matched-pair scoring; friendly original prompts                          |
+| JELLY! / Drop Rainbow                | 2–5     | One of the retail collection’s seven games: push-your-luck colors, busts, banking, rainbow ending, tie scoring                    |
+| Taboo Talk                           | 2–8     | Hidden personal taboo, breach votes, challenges, elimination, silent five-minute timer; original English taboo prompts            |
+| That’s So You! / Poiyone             | 2–6     | Cooperative short game, private parent assignments, group guesses, full-match victory; original object deck                       |
+| Wizard’s Cup                         | 2       | English rule study and licensed online-play link; no simulator because the complete capsule power/value manifest was not verified |
 
 The [publisher’s microgame page](https://jelly2games.com/microboardgames) links retail rulebooks and explicitly warns that capsule contents differ. Each in-game guide states its edition and adaptations. Translated rules are condensed English paraphrases; the photographed card text is translated in [the full Hungry Bahamut reference](docs/bahamut.md). Original publisher illustrations and the user’s photo are not distributed.
 

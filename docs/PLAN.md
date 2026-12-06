@@ -18,18 +18,18 @@ The publisher’s [microboard game index](https://jelly2games.com/microboardgame
 
 ## Collection coverage
 
-| Game | Delivered | Source and edition treatment |
-| --- | --- | --- |
-| Hungry Bahamut | Full 16-card duel | Photo card set, publisher turn rules and FAQ; original art |
-| SPLIT | Spatial race | Original generated shapes/puzzles; 12-puzzle matches in place of retail deck |
-| Mitsukaruta / Word Hive | English word race | Seven visible stacks; original English letter distribution; group word validation |
-| Pakumogu | Food charades | Retail flow; original 18-food English deck and emoji illustrations |
-| Rhyme Party | Performance and judging | Retail flow; original English words/themes; English rhyme semantics |
-| Henken Tango-cho / First Impressions | Secret simultaneous party voting | Original friendly English prompts |
-| JELLY! / Drop Rainbow | Push-your-luck card game | One of the seven games in the linked retail collection; full 63 colors + rainbow |
-| Taboo Talk | Hidden conditions, voting, 5-minute timer | Original English word/action conditions; human judgments |
-| Poiyone / That’s So You! | Cooperative short game | Parent secretly maps names to objects; original object deck |
-| Wizard’s Cup | English study | Full capsule power manifest unverified; timing differs by edition |
+| Game                                 | Delivered                                 | Source and edition treatment                                                      |
+| ------------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| Hungry Bahamut                       | Full 16-card duel                         | Photo card set, publisher turn rules and FAQ; original art                        |
+| SPLIT                                | Spatial race                              | Original generated shapes/puzzles; 12-puzzle matches in place of retail deck      |
+| Mitsukaruta / Word Hive              | English word race                         | Seven visible stacks; original English letter distribution; group word validation |
+| Pakumogu                             | Food charades                             | Retail flow; original 18-food English deck and emoji illustrations                |
+| Rhyme Party                          | Performance and judging                   | Retail flow; original English words/themes; English rhyme semantics               |
+| Henken Tango-cho / First Impressions | Secret simultaneous party voting          | Original friendly English prompts                                                 |
+| JELLY! / Drop Rainbow                | Push-your-luck card game                  | One of the seven games in the linked retail collection; full 63 colors + rainbow  |
+| Taboo Talk                           | Hidden conditions, voting, 5-minute timer | Original English word/action conditions; human judgments                          |
+| Poiyone / That’s So You!             | Cooperative short game                    | Parent secretly maps names to objects; original object deck                       |
+| Wizard’s Cup                         | English study                             | Full capsule power manifest unverified; timing differs by edition                 |
 
 Original prompt and puzzle decks are explicitly labeled in the interface. No publisher card art, card scans, or third-party PDFs are shipped. [SPLIT notes](split.md), [Pakumogu notes](pakumogu.md), and [Wizard’s Cup notes](wizards.md) discuss component differences and sources.
 

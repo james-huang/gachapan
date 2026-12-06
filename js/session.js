@@ -1,8 +1,9 @@
 export function decisionKey(state) {
   // Include public decision context only. This key is sent to every seat.
-  const visibleLetters = state.game === 'mitsukaruta'
-    ? state.piles?.map((pile) => pile.at(-1) ?? null)
-    : null;
+  const visibleLetters =
+    state.game === "mitsukaruta"
+      ? state.piles?.map((pile) => pile.at(-1) ?? null)
+      : null;
   return JSON.stringify([
     state.game,
     state.phase,
@@ -26,6 +27,11 @@ export function decisionKey(state) {
 }
 
 export function isCurrentAction(state, packet, matchId, expectedSeq) {
-  return Boolean(state && packet && packet.matchId === matchId &&
-    packet.seq === expectedSeq && packet.window === decisionKey(state));
+  return Boolean(
+    state &&
+      packet &&
+      packet.matchId === matchId &&
+      packet.seq === expectedSeq &&
+      packet.window === decisionKey(state),
+  );
 }
