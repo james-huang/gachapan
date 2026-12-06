@@ -36,7 +36,7 @@ Open `http://localhost:4173`. If that port is busy, use `PORT=4174 npm run dev`.
 
 Choose a game, enter names, and pass the device using the player tabs. Private information is removed from the screen until its player reveals it. In simultaneous games, choose the next player’s seat to enter their choice. Pure speed races work best with one device per player in an online room.
 
-Local play saves automatically in the browser. **Export save** downloads the entire table, including all private hands. **About the project → Load an exported local save** restores it. The browser keeps the most recent game, not a permanent history of every game.
+Local play saves automatically in the browser. **Export save** downloads the entire table, including all private hands. **Import a saved game** in the collection (or **About the project → Load an exported local save**) restores it. The browser keeps the most recent game, not a permanent history of every game.
 
 ## Play online
 
@@ -45,6 +45,8 @@ Choose **Play game → Host online**. Share the room code or invite link; friend
 The host holds authoritative state. Each connection receives a separate filtered view and only legal actions for that seat. Guest actions are validated against the current decision window; room and match identifiers prevent replay across games. Simultaneous votes and race claims use host arrival order. Keep the host tab open. Guests can reload and rejoin from the same browser tab; a host reload ends the room, and its saved table can be resumed locally.
 
 PeerJS 1.5.5 is vendored with its MIT license. Public PeerJS Cloud supplies signaling; Google STUN helps establish a direct WebRTC connection. There is no TURN relay, account system, dedicated game backend, matchmaking, host migration, built-in voice/video, or AI opponent. Some network policies/NAT combinations will prevent connection. Party performances require a separate call and human judgment. See [network details](docs/network.md).
+
+Original artwork includes ten generated illustrated covers and code-native card illustrations for the playable decks. Card dealing, score changes, and game-specific details animate with support for reduced motion. See [art prompts and provenance](docs/art-prompts.md). Phone and tablet layouts include larger touch controls, wrapping for long player names, game-specific card grids, and a shortcut to the current moves.
 
 ## Verify and build
 

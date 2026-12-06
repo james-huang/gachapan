@@ -149,7 +149,7 @@ const base = (names, id, min, max) => ({
   log: [],
 });
 const scoreDesc = (s) =>
-  s.players.map((p) => ({ label: p.name, value: p.score + " points" }));
+  s.players.map((p) => ({ label: p.name, value: p.score + (p.score === 1 ? " point" : " points") }));
 const nameActs = (s, prefix, exclude = -1) =>
   s.players.flatMap((p, i) => (i !== exclude ? [act(prefix + i, p.name)] : []));
 function voteActions(s, p) {
@@ -236,7 +236,7 @@ export const rhyme = {
                 value: i >= 26 ? 2 : 1,
                 icon: "🎵",
                 text: i >= 26 ? "Hard · 2 points" : "Normal · 1 point",
-              })),
+              })).filter(card => !s.board.some(visible => visible.title === card.title)),
             );
           s.board[s.claim.index] = s.deck.pop();
           scoreWinner(s, 10);
@@ -276,6 +276,8 @@ function nextFood(s) {
   } while (!s.hands[s.turn].length && tries <= s.players.length);
   if (!s.hands[s.turn].length) {
     finishScores(s);
+    s.prompt = null;
+    s.phase = 'ended';
     return;
   }
   s.prompt = s.hands[s.turn].pop();
@@ -295,7 +297,7 @@ export const pakumogu = {
   edition:
     "Retail rules • original 18-food English deck • voice/video needed remotely",
   rules: [
-    "Everyone receives an equal private stack of food prompts. All matching food pictures stay visible. The performer secretly reads a prompt and mimes eating it; use imaginary utensils if helpful.",
+    "Everyone receives an equal private stack of food prompts. Unclaimed matching food pictures stay visible. The performer secretly reads a prompt and mimes eating it; use imaginary utensils if helpful.",
     "Other players race to guess. A wrong guess locks you out for that performance. The first correct guesser and the performer each earn 1 point. If everyone is wrong, discard the prompt.",
     "Take turns until all dealt prompts are used. Highest combined score wins; ties share victory here. Remote play requires a separate video call.",
   ],
@@ -368,7 +370,7 @@ export const pakumogu = {
   table(s, p) {
     return [
       {
-        title: p === s.turn ? "Your secret prompt" : "The food board",
+        title: p === s.turn && s.prompt !== null ? "Your secret prompt" : "The food board",
         cards:
           p === s.turn && s.prompt !== null
             ? [
@@ -556,6 +558,9 @@ export const taboo = {
   },
   reduce(state, a, p) {
     validate(taboo, state, a, p);
+    // Enforce the host deadline inside the transaction, even between timer ticks.
+    const expired = taboo.tick(state);
+    if (expired !== state) return expired;
     const s = clone(state);
     if (a.id === "time") {
       if (Date.now() >= s.endsAt) {
@@ -750,8 +755,25 @@ export const poiyone = {
       { label: "Parent", value: s.players[0].name },
     ];
   },
+  result(s) {
+    const correct = s.players.filter((_, i) => s.assignments[i] === s.guesses[i]).length;
+    return {
+      tone: correct === s.players.length ? 'success' : 'neutral',
+      title: correct === s.players.length ? 'Everyone wins!' : `${correct} of ${s.players.length} associations matched`,
+      message: correct === s.players.length ? 'You read the parent’s mind. Every association matched.' : 'See what the parent chose and what the group guessed below. Then give it another try.',
+    };
+  },
   table(s) {
+    const comparison = s.phase === 'result' ? [{
+      title: 'The reveal · parent choices and group guesses',
+      cards: s.players.map((player, i) => ({
+        title: player.name,
+        icon: s.assignments[i] === s.guesses[i] ? '✓' : '↔',
+        text: `Parent chose: ${s.objects[s.assignments[i]][0]}. Group guessed: ${s.objects[s.guesses[i]][0]}. ${s.assignments[i] === s.guesses[i] ? 'Match!' : 'Different association.'}`,
+      })),
+    }] : [];
     return [
+      ...comparison,
       {
         title: "The objects",
         cards: s.objects.map(([title, icon], i) => ({

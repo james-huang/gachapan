@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {privacyKey,shouldCover} from '../js/privacy.js';
+import {resultMarkup} from '../js/result.js';
+import {namesValid} from '../js/utils.js';
+import {pakumogu,poiyone,henken} from '../games/party.js';
+import jelly from '../games/jelly.js';
+import split from '../games/split.js';
+
+test('public boards remain visible while private ballots and new food prompts are protected',()=>{
+ const s=pakumogu.setup(['A','B','C']);
+ assert.notEqual(privacyKey(pakumogu,s,0),null);
+ const guess=pakumogu.reduce(s,{id:'ready'},0);
+ assert.equal(privacyKey(pakumogu,guess,1),null);
+ assert.equal(shouldCover(pakumogu,s,0,guess,1),false);
+ const next=pakumogu.reduce(guess,{id:'guess:'+s.prompt},1);
+ assert.equal(next.turn,1);
+ assert.equal(shouldCover(pakumogu,guess,1,next,1),true);
+ assert.equal(privacyKey(jelly,jelly.setup(['A','B']),0),null);
+ assert.equal(privacyKey(split,split.setup(['A','B']),0),null);
+ assert.notEqual(privacyKey(henken,henken.setup(['A','B','C']),0),null);
+});
+
+test('Pakumogu ends with no stale private prompt or extra mime instruction',()=>{
+ let s=pakumogu.setup(['A','B','C']);
+ for(let n=0;n<18;n++){
+  s=pakumogu.reduce(s,{id:'ready'},s.turn);
+  s=pakumogu.reduce(s,{id:'guess:'+s.prompt},(s.turn+1)%3);
+ }
+ assert.ok(s.winner);
+ assert.equal(s.phase,'ended');
+ assert.equal(s.prompt,null);
+ for(let i=0;i<3;i++)assert.ok(!pakumogu.table(pakumogu.view(s,i),i).some(t=>t.title==='Your secret prompt'));
+});
+
+test('cooperative losses have neutral feedback and local or host rematch controls',()=>{
+ let s=poiyone.setup(['A','B']);
+ for(const a of ['assign:0','assign:1'])s=poiyone.reduce(s,{id:a},0);
+ for(const a of ['guess:1','guess:0'])s=poiyone.reduce(s,{id:a},1);
+ const local=resultMarkup(poiyone,s);
+ assert.match(local,/data-result="neutral"/);
+ assert.match(local,/data-rematch/);
+ assert.doesNotMatch(local,/victory-sparks/);
+ assert.match(resultMarkup(poiyone,s,{network:true,isHost:true}),/data-rematch/);
+ assert.doesNotMatch(resultMarkup(poiyone,s,{network:true,isHost:false}),/data-rematch/);
+});
+
+test('duplicate, long and case-equivalent names produce distinct stable seat labels',()=>{
+ const labels=namesValid(['Alex','alex','Alex · 2','Alex','🧙'.repeat(40)],2,8);
+ assert.equal(new Set(labels.map(n=>n.normalize('NFKC').toLowerCase())).size,labels.length);
+ assert.deepEqual(namesValid(labels,2,8),labels);
+ assert.ok(labels.every(n=>Array.from(n).length<=24));
+ assert.throws(()=>namesValid(['   ','B'],2,2),/name for every player/);
+});
+
+test('unfinished words survive shared updates without crossing player or match boundaries',async()=>{
+ const {preservedDraft}=await import('../js/interaction.js');
+ const before={game:'mitsukaruta',viewer:'1',match:'round-a',action:'word',value:'CHARACTERISTICALLY',start:6,end:6};
+ const same={game:'mitsukaruta',viewer:'1',match:'round-a',action:'word'};
+ assert.deepEqual(preservedDraft(before,same),{value:'CHARACTERISTICALLY',start:6,end:6});
+ for(const changed of [{viewer:'0'},{match:'round-b'},{game:'bahamut'},{action:'other'}])
+  assert.equal(preservedDraft(before,{...same,...changed}),null);
+});

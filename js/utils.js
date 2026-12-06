@@ -37,14 +37,20 @@ export function finishScores(s) {
     .join(" & ");
 }
 export function namesValid(names, min, max) {
-  if (
-    !Array.isArray(names) ||
-    names.length < min ||
-    names.length > max ||
-    names.some((n) => typeof n !== "string" || !n.trim())
-  )
+  if (!Array.isArray(names) || names.length < min || names.length > max)
     throw new Error(`Choose ${min}–${max} players.`);
-  return names.map((n) => n.trim().slice(0, 24));
+  if (names.some(name => typeof name !== 'string' || !name.trim()))
+    throw new Error('Enter a name for every player.');
+  const used = new Set();
+  return names.map((name, i) => {
+    const base = Array.from(name.trim()).slice(0, 24).join('');
+    let label = base, suffix = i + 1;
+    while (used.has(label.normalize('NFKC').toLowerCase())) {
+      label = `${Array.from(base).slice(0, 18).join('')} · ${suffix++}`;
+    }
+    used.add(label.normalize('NFKC').toLowerCase());
+    return label;
+  });
 }
 export function log(s, message) {
   s.log.push(message);

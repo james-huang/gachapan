@@ -161,7 +161,8 @@ export const game = {
         cards: s.piles.map((p, i) => ({
           title: p.letter || "Empty",
           icon: "",
-          text: `Pile ${i + 1} · ${p.count} left`,
+          text: `${s.phase === 'judge' && s.claim.used.includes(i) ? 'Matched · ' : ''}Pile ${i + 1} · ${p.count} left`,
+          matched: s.phase === 'judge' && s.claim.used.includes(i),
           letter: true,
         })),
       },

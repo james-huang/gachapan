@@ -1,0 +1,72 @@
+/* Original capsule art and motion. Keep all instructions in live HTML. */
+.cover-art{display:block;width:100%;height:100%;object-fit:cover}
+.tile-art{height:226px;background:#f5eddc;isolation:isolate}
+.tile-art:before,.tile-art:after{display:none}
+.tile-art .cover-art{transition:transform .65s cubic-bezier(.2,.7,.2,1);object-position:center 48%}
+.game-tile:hover .tile-art .cover-art{transform:scale(1.055) rotate(-1deg)}
+.tile-stamp{z-index:2;background:#fffdf2ed;border:1px solid #2334432b;box-shadow:0 2px 6px #23344312;backdrop-filter:blur(6px);font-size:.62rem;padding:5px 10px}
+.game-tile{box-shadow:3px 5px 0 #23344314}
+.game-tile:hover{box-shadow:5px 9px 0 #23344320}
+.art .cover-art{object-fit:cover;transform:none}
+.art-card.front{animation:hero-drift 6s ease-in-out infinite}
+.hero-art .star{animation:star-turn 18s linear infinite}
+.hero-art .sticker{animation:sticker-rock 7s ease-in-out infinite}
+.hero-art .orbit{border-color:#8ca6ac88}
+.dialog-art{width:calc(100% + 68px);height:190px;margin:-34px -34px 24px;border-bottom:1.5px solid var(--ink);overflow:hidden;background:#f5eddc}
+.dialog-art .cover-art{object-position:center 48%}
+#modal:has(.dialog-art) .modal-close{background:#fffdf2ef;border:1px solid #23344344;border-radius:50%;z-index:2}
+.play-shell{--game-accent:#eb6d5c}
+.play-emblem{display:block;width:76px;height:76px;border:1.5px solid var(--ink);border-radius:20px;overflow:hidden;flex-shrink:0;box-shadow:3px 3px 0 #23344314;transform:rotate(-4deg)}
+.play-emblem .cover-art{object-fit:cover;transform:scale(1.12)}
+.play-title{gap:19px}
+.play-status{position:relative;border-left:6px solid var(--game-accent);background:linear-gradient(110deg,#fffdf8,#fffdf8dd);box-shadow:3px 4px 0 #23344310}
+.score{background:#fffdf8d9;position:relative}
+.seat.active{box-shadow:0 3px 0 color-mix(in srgb,var(--game-accent),transparent 20%)}
+.board-section{padding:20px;border:1px solid #b7c9ce;border-radius:18px;background:linear-gradient(130deg,#fffdf880,#fffdf826);position:relative}
+.board-section h3{display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.board-section h3:before{content:'';width:8px;height:8px;border:1px solid #23344366;background:var(--game-accent);border-radius:50%;flex-shrink:0}
+.playing-card{border-color:#233443a6;background:#fffdf8;box-shadow:3px 4px 0 #23344313;padding:10px;gap:9px;border-radius:13px;transition:transform .22s ease,box-shadow .22s ease}
+.playing-card:hover{transform:translateY(-3px) rotate(.5deg);box-shadow:4px 7px 0 #2334431a}
+.card-face{min-height:110px;position:relative;overflow:hidden;background:linear-gradient(145deg,#f7eecf,#eee6d6);border:1px solid #23344314;border-radius:8px;isolation:isolate}
+.card-face>svg:not(.shape){display:block;width:100%;height:110px;max-width:100%;overflow:visible}
+.action-card .card-face{min-height:100px;background:linear-gradient(145deg,#f7eecf,#eee6d6)}
+.action-card .card-face>svg:not(.shape){height:100px}
+.action-card{border-radius:13px;position:relative;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.action-card:hover{transform:translateY(-5px) rotate(-1deg);background:#fffefb;box-shadow:4px 7px 0 #23344322}
+.action-card:active{transform:translateY(1px) scale(.97);box-shadow:1px 2px 0 #23344325}
+.actions-area{border-top:4px solid var(--game-accent);background:linear-gradient(120deg,#dae9ec,#e6eeec);animation:none}
+.shape{height:104px;padding:9px;filter:drop-shadow(0 3px 0 #23344330)}
+.shape rect{fill:#537f93;stroke:#fff7df;stroke-width:1;rx:2}
+.shape.target-shape rect{fill:#e7b148;stroke:#fff7df}
+.game-split .card-face{background:radial-gradient(#23344312 .8px,transparent .8px),#f1eddf;background-size:10px 10px}
+.game-split .action-card:hover .shape{transform:rotate(-5deg) scale(1.04)}
+.shape{transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+.privacy{position:relative;overflow:hidden;border-top:6px solid var(--game-accent);background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--game-accent),transparent 82%),transparent 64%),var(--paper)}
+.privacy-capsule{position:relative;width:100px;height:100px;display:grid;place-items:center;margin-bottom:15px;animation:capsule-bob 3.5s ease-in-out infinite}
+.privacy-capsule img{width:78px;height:78px;transform:rotate(-12deg);filter:drop-shadow(3px 5px 0 #23344316)}
+.privacy-capsule span{position:absolute;right:0;top:4px;font-size:25px;color:#c79029;animation:star-turn 14s linear infinite}
+.card-dealt{animation:card-deal .42s cubic-bezier(.16,1,.3,1) both;animation-delay:var(--deal-delay,0ms)}
+.score-changed{animation:score-pop .6s cubic-bezier(.2,.8,.2,1)}
+.victory{position:relative;isolation:isolate;overflow:hidden;animation:victory-arrive .6s cubic-bezier(.16,1,.3,1);background:radial-gradient(ellipse at 50% 0,#fff6c3,#f9db7e);padding-top:22px}
+.victory-star{font-size:2.5rem;display:inline-block;animation:victory-star .9s cubic-bezier(.16,1,.3,1)}
+.victory-sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+.victory-sparks i{position:absolute;left:calc(4% + var(--spark) * 8%);top:-10px;width:8px;height:15px;background:#dc7863;border-radius:2px;animation:confetti-fall 2.2s ease-out both;animation-delay:calc(var(--spark) * 45ms);transform:rotate(calc(var(--spark) * 31deg))}
+.victory-sparks i:nth-child(3n){background:#69a7a0}.victory-sparks i:nth-child(3n + 1){background:#8873b6;width:10px;height:10px;border-radius:50%}
+.victory.already-won,.already-won .victory-star,.already-won .victory-sparks i{animation:none}
+.already-won .victory-sparks{display:none}
+@keyframes card-deal{from{opacity:0;transform:translateY(18px) rotate(-3deg) scale(.96)}to{opacity:1;transform:translateY(0) rotate(0) scale(1)}}
+@keyframes score-pop{0%,100%{transform:scale(1)}35%{transform:translateY(-4px) scale(1.035);background:#fff0ba;box-shadow:0 0 0 3px var(--game-accent)}}
+@keyframes capsule-bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes hero-drift{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-7px)}}
+@keyframes star-turn{to{transform:rotate(360deg)}}
+@keyframes sticker-rock{0%,100%{transform:rotate(12deg)}50%{transform:rotate(7deg)}}
+@keyframes victory-arrive{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes victory-star{from{transform:rotate(-90deg) scale(.1)}to{transform:rotate(0) scale(1)}}
+@keyframes confetti-fall{from{opacity:0;translate:0 -20px}15%{opacity:1}to{opacity:0;translate:20px 280px;rotate:230deg}}
+@media(max-width:1000px){.tile-art{height:195px}}
+@media(max-width:760px){.tile-art{height:170px}.dialog-art{width:calc(100% + 46px);margin:-28px -23px 23px;height:155px}.play-emblem{width:61px;height:61px;border-radius:16px}.play-title{gap:13px}.play-title h1{font-size:1.6rem}.board-section{padding:14px;margin-bottom:18px}.card-face{min-height:100px}.card-face>svg:not(.shape){height:100px}.playing-card{padding:9px}.action-card{padding:9px}.play-tools{gap:7px}.play-tools .button{font-size:.76rem;padding:8px 10px}.play-status h2{font-size:1rem}.victory h2{font-size:1.65rem}}
+@media(max-width:400px){.tile-art{height:146px}.tile-stamp{font-size:.5rem;padding:4px 6px}.board-section{padding:10px}.play-shell{padding-left:12px;padding-right:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.card-dealt{opacity:1!important;transform:none!important}.victory-sparks{display:none}.game-tile:hover .cover-art{transform:none}}
+
+.mobile-move-jump{display:none}
+@media(max-width:900px){.mobile-move-jump{display:inline-flex}}
