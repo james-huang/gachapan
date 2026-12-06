@@ -27,3 +27,19 @@
  .rule-stack{width:65px;height:60px}
  .rule-outcome{min-height:70px}
 }
+
+.rules-deck{margin-top:32px;padding-top:28px;border-top:1px solid #23344330}
+.rules-deck>h3{font-size:1.55rem;letter-spacing:-.04em;margin:8px 0 10px}
+.rules-deck>p{font-size:.92rem;line-height:1.6;color:#475968;margin-bottom:20px}
+.rules-deck-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.rules-deck-card{min-width:0;padding:14px;border:1px solid #23344330;border-radius:12px;background:#fffdf6;overflow-wrap:anywhere}
+.rules-deck-art{margin-bottom:12px}
+.rules-deck-art svg{display:block;width:100%;height:auto;border-radius:8px}
+.rules-deck-type{display:inline-block;padding:3px 7px;border-radius:5px;background:#e7e9ed;color:#475968;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase}
+.rules-deck-card h4{font-size:1rem;line-height:1.4;margin:9px 0}
+.rules-deck-card p{font-size:.9rem;line-height:1.6;margin:0;color:#475968}
+@media(max-width:480px){
+ .rules-deck-grid{grid-template-columns:minmax(0,1fr)}
+ .rules-deck-card{padding:14px}
+ .rules-deck-art{max-width:220px;margin:0 auto 12px}
+}

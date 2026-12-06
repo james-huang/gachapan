@@ -1,6 +1,24 @@
 import {cards} from '../games/bahamut.js';
 import {cardArt} from './art.js';
 
+const escapeText = value => String(value).replace(/[&<>"']/g, character => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[character]);
+
+function deckReference() {
+  return `<section class="rules-deck" aria-labelledby="bahamut-deck">
+    <div class="eyebrow">Card reference</div>
+    <h3 id="bahamut-deck">The whole deck</h3>
+    <p>16 unique cards · one copy of each. Browse every card and its effect.</p>
+    <div class="rules-deck-grid">${Object.values(cards).map(item => `<article class="rules-deck-card">
+      <div class="rules-deck-art">${cardArt('bahamut', item)}</div>
+      <span class="rules-deck-type">${escapeText(item.type)}</span>
+      <h4>${escapeText(item.title)}</h4>
+      <p>${escapeText(item.text)}</p>
+    </article>`).join('')}</div>
+  </section>`;
+}
+
 const arrow = '<span class="rule-flow-arrow" aria-hidden="true">→</span>';
 const card = (key, label) => `<div class="rule-node"><div class="rule-mini-art">${cardArt('bahamut', cards[key])}</div><strong>${cards[key].title}</strong><span>${label}</span></div>`;
 const outcome = (title, detail, kind = '') => `<div class="rule-node rule-outcome ${kind}"><strong>${title}</strong><span>${detail}</span></div>`;
@@ -52,5 +70,5 @@ export function rulesVisuals(id) {
         ${stack('New draw pile')}
       </div>
     </article>
-  </section>`;
+  </section>${deckReference()}`;
 }
