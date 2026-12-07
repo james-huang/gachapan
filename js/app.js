@@ -525,12 +525,11 @@ function openGameMenu() {
   const s = mode === "local" ? localPayload().state : snapshot?.state;
   if (!s) return;
   const network = mode !== "local";
-  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · progress saves automatically on this device"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${mode === "local" && !covered && !s.winner ? button("Hide my cards", "data-menu-hide", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}${button("About the project", "data-menu-about", "ghost")}</nav>${historyMarkup(s)}</div>`, "Game menu");
+  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · progress saves automatically on this device"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${mode === "local" && !covered && !s.winner ? button("Hide my cards", "data-menu-hide", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${historyMarkup(s)}</div>`, "Game menu");
   modalContent.querySelector('[data-menu-rules]').onclick = () => rules(game);
   modalContent.querySelector('[data-menu-export]')?.addEventListener('click', exportSave);
   modalContent.querySelector('[data-menu-copy]')?.addEventListener('click', copyInvite);
   modalContent.querySelector('[data-menu-join]').onclick = () => openJoin();
-  modalContent.querySelector('[data-menu-about]').onclick = about;
   modalContent.querySelector('[data-menu-leave]').onclick = () => { closeModal(); leave(); };
   modalContent.querySelector('[data-menu-hide]')?.addEventListener('click', () => {
     closeModal();
