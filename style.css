@@ -357,23 +357,6 @@ nav a {
   transform: rotate(-5deg);
   z-index: 3;
 }
-.ticker {
-  background: var(--ink);
-  color: #fff;
-  display: flex;
-  justify-content: center;
-  gap: 45px;
-  padding: 15px 25px;
-  font-size: 0.78rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 600;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.ticker b {
-  color: var(--yellow);
-}
 .collection {
   max-width: 1220px;
   margin: auto;
@@ -1174,10 +1157,6 @@ select {
   .sticker {
     right: -20px;
   }
-  .ticker {
-    gap: 25px;
-    font-size: 0.7rem;
-  }
   .tile-actions {
     gap: 10px;
   }
@@ -1231,14 +1210,6 @@ select {
   }
   .hero-notes {
     margin-top: 21px;
-  }
-  .ticker {
-    justify-content: flex-start;
-    gap: 25px;
-    padding: 15px 20px;
-  }
-  .ticker span:last-child {
-    display: none;
   }
   .collection {
     margin: 0 20px;
