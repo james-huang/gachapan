@@ -12,6 +12,11 @@ const main = document.querySelector("#main"),
   modal = document.querySelector("#modal"),
   modalContent = document.querySelector("#modal-content");
 const SAVE = "gachapan.save.v1";
+const HAND_LAYOUT = "gachapan.hand-layout.v1";
+let preferredHandLayout = "fan";
+try {
+  if (localStorage.getItem(HAND_LAYOUT) === "spread") preferredHandLayout = "spread";
+} catch {}
 let game = null,
   state = null,
   snapshot = null,
@@ -524,7 +529,7 @@ function historyMarkup(s) {
 function duelPlayersMarkup(s, network) {
   const deciding = s.phase === "react" ? 1 - s.turn : s.turn;
   const bookIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm0 0v13h14M3 18h16M14 3v7l-2-1-2 1V3"/></svg>';
-  const cardsIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="5" width="12" height="16" rx="2"/><path d="m5 18-2-14a2 2 0 0 1 2-2l10 1M12 10h4m-4 4h4"/></svg>';
+  const cardsIcon = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="4" width="10" height="13" rx="1.5" transform="rotate(-12 12 10.5)"/><rect x="12" y="2" width="10" height="13" rx="1.5"/><path d="M16 6h3m-3 3h3M7 25v-7l-3-3a1.6 1.6 0 0 1 2.3-2.2L12 18h6l3-3a1.5 1.5 0 0 1 2.2 2L20 22v3M6 25h15"/></svg>';
   return `<div class="duel-player-controls"><div class="duel-players" role="group" aria-label="${network ? "Player status" : "Choose a player"}">${s.players.map((p, i) => {
     const selected = viewer === i;
     const handCount = p.handCount ?? p.hand.length;
@@ -537,8 +542,9 @@ function duelPlayersMarkup(s, network) {
       : s.phase === "choice" ? "Turn · choose a card"
       : `Turn · ${s.plays} ${s.plays === 1 ? "play" : "plays"} left`;
     const tag = network ? "div" : "button";
-    return `<${tag} class="player-status-card${selected ? " is-selected" : ""}${!s.winner && i === deciding ? " needs-action" : ""}" ${network ? "" : `type="button" data-seat="${i}" aria-pressed="${selected}"`}><span class="player-view">${selected ? (network ? "You" : "Viewing") : (network ? "Opponent" : "Select player")}</span><strong class="player-name">${esc(p.name)}</strong><span class="player-hearts" role="img" aria-label="${p.life} of 4 life"><span aria-hidden="true">${"♥".repeat(p.life)}<span class="heart-empty">${"♡".repeat(Math.max(0, 4 - p.life))}</span></span></span><span class="player-resources"><span>${bookIcon}<strong>${p.books}</strong><small>${p.books === 1 ? "book" : "books"}</small></span><span>${cardsIcon}<strong>${handCount}</strong><small>${handCount === 1 ? "card" : "cards"}</small></span></span><span class="player-turn">${esc(prompt)}</span></${tag}>`;
-  }).join("")}</div>${!network && !covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>`;
+    const seatHint = selected ? (network ? "You" : "Viewing") : (network ? "Opponent" : "Select player");
+    return `<${tag} class="player-status-card${selected ? " is-selected" : ""}${!s.winner && i === deciding ? " needs-action" : ""}" title="${esc(seatHint)}" ${network ? "" : `type="button" data-seat="${i}" aria-pressed="${selected}"`}><span class="player-name-row"><strong class="player-name">${esc(p.name)}</strong><span class="player-hearts" role="img" aria-label="${p.life} of 4 life"><span aria-hidden="true">${"♥".repeat(p.life)}<span class="heart-empty">${"♡".repeat(Math.max(0, 4 - p.life))}</span></span></span></span><span class="player-resources"><span role="img" title="Book" aria-label="${p.books} ${p.books === 1 ? "book" : "books"}">${bookIcon}<strong aria-hidden="true">${p.books}</strong></span><span role="img" title="Cards in hand" aria-label="${handCount} ${handCount === 1 ? "card" : "cards"} in hand">${cardsIcon}<strong aria-hidden="true">${handCount}</strong></span></span><span class="player-turn">${esc(prompt)}</span></${tag}>`;
+  }).join("")}</div></div>`;
 }
 function openGameMenu() {
   const s = mode === "local" ? localPayload().state : snapshot?.state;
@@ -585,7 +591,7 @@ function bindHand(scroller, previous) {
   const sameSeat = previous && previous.game === game.id && previous.viewer === String(viewer) && previous.match === matchId;
   let focused = sameSeat ? cards.findIndex(card => card.dataset.handName === previous.name) : -1;
   if (focused < 0) focused = sameSeat ? Math.min(Number(previous.focused) || 0, cards.length - 1) : Math.floor((cards.length - 1) / 2);
-  let expanded = !!(sameSeat && previous.expanded === 'true');
+  let expanded = preferredHandLayout === "spread";
   const markFocused = index => {
     if (!cards[index]) return;
     focused = index;
@@ -609,11 +615,8 @@ function bindHand(scroller, previous) {
     scroller.style.setProperty('--hand-edge', expanded || !cards.length ? '4px' : `${Math.max(4, (scroller.clientWidth - cards[0].offsetWidth) / 2 - 8)}px`);
     markFocused(focused);
     if (expanded) {
-      if (restoreScroll) scroller.scrollLeft = previous?.scroll || 0;
+      if (restoreScroll && sameSeat) scroller.scrollLeft = previous.scroll;
     } else center(focused);
-    section.querySelector('.hand-instructions').textContent = expanded
-      ? 'Swipe to browse · tap a card to choose'
-      : 'Swipe to focus a card · tap the focused card to choose';
   };
   layout(true);
   let frame = 0;
@@ -635,6 +638,8 @@ function bindHand(scroller, previous) {
   }, {passive: true});
   toggle.addEventListener('click', () => {
     expanded = !expanded;
+    preferredHandLayout = expanded ? "spread" : "fan";
+    try { localStorage.setItem(HAND_LAYOUT, preferredHandLayout); } catch {}
     layout();
     if (expanded) cards[focused]?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   });
@@ -737,7 +742,6 @@ function renderGame() {
   const previousHandLayout = previousHand && previousShell ? {
     game: previousShell.dataset.game, viewer: previousShell.dataset.viewer,
     match: previousShell.dataset.match, scroll: previousHand.scrollLeft,
-    expanded: previousHand.closest('[data-section=hand]').dataset.handExpanded,
     focused: previousHand.closest('[data-section=hand]').dataset.handFocused,
     name: previousHand.querySelector('.is-focused')?.dataset.handName,
   } : null;
@@ -766,31 +770,37 @@ function renderGame() {
     if (index >= 0) usedActions.add(index);
     return handCardMarkup(card, cardIndex, hand.cards.length, index >= 0 ? actions[index] : null);
   }).join("");
-  const handControls = hand && (usedActions.size || actions.some(a => a.id === "end")) ? actions.map((a, i) => {
+  const handControls = game.id !== "bahamut" && hand && (usedActions.size || actions.some(a => a.id === "end")) ? actions.map((a, i) => {
     if (usedActions.has(i) || a.card) return "";
     usedActions.add(i);
     return actionMarkup(a, i);
   }).join("") : "";
-  const responseControls = game.id === "bahamut" && show && !disconnected &&
-    ["react", "counter"].includes(s.phase) ? actions.map((a, i) => {
+  const headerActions = game.id === "bahamut" && show && !disconnected ? actions.map((a, i) => {
+      const attack = a.id.startsWith("attack:");
+      if ((a.card && !attack) || a.input) return "";
       usedActions.add(i);
-      return actionMarkup(a, i);
+      return attack ? button(esc(a.label), `data-action="${i}"`, "dark") : actionMarkup(a, i);
     }).join("") : "";
+  const spreadControl = hand ? button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost") : "";
+  const headerTools = game.id === "bahamut" && hand && !network && !covered && !s.winner ? button("Hide my cards", "data-hide", "small ghost") : "";
+  const headerControls = headerActions || headerTools ? `<div class="status-controls">${headerActions ? `<div class="status-actions" role="group" aria-label="Turn actions">${headerActions}</div>` : ""}${headerTools ? `<div class="status-tools" role="group" aria-label="Hand options">${headerTools}</div>` : ""}</div>` : "";
   const remainingActions = actions.map((a, i) => usedActions.has(i) ? "" : actionMarkup(a, i)).join("");
   const boardMarkup = tables.map((t, tableIndex) => {
     if (game.id === "bahamut" && t.kind === "player" && !t.cards.length) return "";
     const title = game.id === "bahamut" && t.kind === "player" ? `${s.players[tableIndex].name}’s creatures` : t.title;
-    const heading = `<h3>${esc(title)}${t.kind === "hand" ? `<span class="hand-hint" data-hand-position aria-live="polite">${t.cards.length} ${t.cards.length === 1 ? "card" : "cards"}</span>` : ""}</h3>`;
+    const heading = t.kind === "hand"
+      ? `<h3>Hand</h3><span class="sr-only" data-hand-position aria-live="polite">${t.cards.length} ${t.cards.length === 1 ? "card" : "cards"}</span>`
+      : `<h3>${esc(title)}</h3>`;
     const cards = t.kind === "hand" ? handCards : t.cards?.length
       ? t.cards.map((card, cardIndex) => t.kind === "player" ? fieldCardMarkup(card, `${tableIndex}:${cardIndex}`) : cardMarkup(card)).join("")
       : '<p class="empty">Nothing here yet.</p>';
-    if (t.kind === "hand") return `<section class="board-section hand-area${usedActions.size ? " actions-area" : ""}" data-section="hand" data-hand-expanded="false" tabindex="-1" aria-label="Your hand"><div class="hand-heading">${heading}<div class="hand-controls">${button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost")}${handControls}</div></div><div class="hand-scroll" id="hand-cards" role="region" aria-label="Hand cards · scroll sideways" tabindex="0"><div class="hand-track">${cards || '<p class="empty">Your hand is empty.</p>'}</div></div><p class="hand-instructions">Swipe to focus a card · tap the focused card to choose</p></section>`;
+    if (t.kind === "hand") return `<section class="board-section hand-area${usedActions.size ? " actions-area" : ""}" data-section="hand" data-hand-expanded="${preferredHandLayout === "spread"}" tabindex="-1" aria-label="Your hand"><div class="hand-heading">${heading}<div class="hand-controls">${spreadControl}${handControls}</div></div><div class="hand-scroll" id="hand-cards" role="region" aria-label="Hand cards · scroll sideways" tabindex="0"><div class="hand-track">${cards || '<p class="empty">Your hand is empty.</p>'}</div></div></section>`;
     return `<section class="board-section" data-section="${esc(t.kind || "table")}">${heading}<div class="cards-row">${cards}</div></section>`;
   }).join("");
   const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
   const countersTag = visualSupplies ? "footer" : "div";
   const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(x => `<${x.visual === "discard" ? 'button type="button" data-discard' : 'div'} class="score${x.visual ? " supply" : ""}">${supplyArt(x.visual, x.value)}<small>${esc(x.label)}</small><strong>${esc(x.value)}</strong></${x.visual === "discard" ? "button" : "div"}>`).join("")}</${countersTag}>`;
-  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status${responseControls ? " has-response" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${responseControls ? `<div class="status-actions" role="group" aria-label="Card response">${responseControls}</div>` : ""}</div>${visualSupplies ? "" : scoresMarkup}${game.id === "bahamut" ? duelPlayersMarkup(s, network) : !network ? `<div class="seat-row"><span>Pass device to:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}${!covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${boardMarkup}${!remainingActions && usedActions.size ? "" : `<section class="actions-area" tabindex="-1" aria-label="Game actions"><h3>${s.winner ? "The game is finished" : actions.length ? "Your move" : "Waiting for the other players"}</h3><div class="actions-row">${actions.length && !disconnected ? remainingActions : !s.winner ? `<p class="empty">${disconnected ? "Reconnect to continue." : network ? "Your screen updates when another player acts." : "Select the next player above and pass the device."}</p>` : ""}</div></section>`}</div>`}${visualSupplies ? scoresMarkup : ""}${historyMarkup(s)}</section>`;
+  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${headerControls}</div>${visualSupplies ? "" : scoresMarkup}${game.id === "bahamut" ? duelPlayersMarkup(s, network) : !network ? `<div class="seat-row"><span>Pass device to:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}${!covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${boardMarkup}${!remainingActions && usedActions.size ? "" : `<section class="actions-area" tabindex="-1" aria-label="Game actions"><h3>${s.winner ? "The game is finished" : actions.length ? "Your move" : "Waiting for the other players"}</h3><div class="actions-row">${actions.length && !disconnected ? remainingActions : !s.winner ? `<p class="empty">${disconnected ? "Reconnect to continue." : network ? "Your screen updates when another player acts." : "Select the next player above and pass the device."}</p>` : ""}</div></section>`}</div>`}${visualSupplies ? scoresMarkup : ""}${historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
   bindHand(main.querySelector('.hand-scroll'), previousHandLayout);
   const currentInput = main.querySelector('[data-draft-action] input');
