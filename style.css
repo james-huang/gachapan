@@ -543,20 +543,6 @@ nav a {
   font-size: 1.5rem;
   margin-bottom: 9px;
 }
-.site-footer {
-  border-top: 1px solid #b9d1d9;
-  max-width: 1320px;
-  margin: auto;
-  padding: 28px 50px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-.site-footer strong {
-  color: var(--ink);
-}
 dialog {
   padding: 34px;
   background: var(--paper);
@@ -1271,10 +1257,6 @@ select {
   .how > div:last-child {
     border: 0;
     padding: 0;
-  }
-  .site-footer {
-    padding: 24px 20px;
-    font-size: 0.72rem;
   }
   .play-shell {
     padding: 23px 18px 40px;

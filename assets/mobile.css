@@ -6,7 +6,7 @@
   .play-title h1,.play-status h2,.board-section h3,.playing-card strong,
   .playing-card p,.action-card strong,.action-card p,.score small,.score strong,
   .privacy h2,.victory h2,.roster li,.resume,.room-code,.rules-list,.edition,
-  .dialog-sub,.form-note,.seat,.button,.site-footer{overflow-wrap:anywhere}
+  .dialog-sub,.form-note,.seat,.button{overflow-wrap:anywhere}
   button,input,select,.button,.text-button,.filter,.seat,.mode-tabs button{min-height:44px}
   .text-button,.nav-button,.filter,.seat,.button{white-space:normal;line-height:1.35}
   input,select,.input-action input{font-size:16px}
@@ -48,7 +48,6 @@
   .resume{flex-wrap:wrap;padding:16px;gap:13px}
   .resume>div{min-width:0;flex:1 1 190px}
   .resume .button{min-height:44px;white-space:normal}
-  .site-footer{padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
   .play-shell{padding:20px max(14px,env(safe-area-inset-right)) calc(36px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
   .play-top{gap:16px;margin-bottom:18px;align-items:stretch}
   .play-title{align-items:center;gap:12px}
@@ -287,7 +286,7 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
 @media (max-width:760px), (max-height:500px) and (max-width:950px) and (orientation:landscape){
   html:has(.play-shell.game-bahamut){scroll-padding-bottom:calc(115px + env(safe-area-inset-bottom))}
   body.game-active{padding-bottom:env(safe-area-inset-bottom)}
-  .game-active .site-header,.game-active .site-footer{display:none}
+  .game-active .site-header{display:none}
   .game-active .play-shell{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
   .game-active .play-top{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;margin-bottom:10px}
   .game-active .play-title{flex:1;width:auto;gap:9px}
