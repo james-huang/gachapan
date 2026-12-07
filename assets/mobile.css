@@ -365,31 +365,31 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
   .game-active .play-top{gap:9px}
 }
 
-/* Keep the whole hand recognizable; spread it only when more space is wanted. */
-.hand-area{--hand-step:clamp(44px,14vw,72px);--hand-card-width:clamp(120px,30vw,156px);overflow:hidden}
+/* A centered, readable focus card in Fan; full cards throughout Spread. */
+.hand-area{--hand-card-width:clamp(208px,60vw,244px);overflow:hidden}
 .hand-controls{gap:7px;align-items:center}
 .hand-controls [data-hand-spread]{font-size:.78rem;min-height:44px;padding:8px 10px}
-.hand-scroll{min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#ae9cbb #e9dfd2;scroll-padding-inline:12px;padding:15px 8px 12px;-webkit-overflow-scrolling:touch}
-.hand-track{display:flex;flex-wrap:nowrap;align-items:flex-start;width:max-content;min-width:100%;padding:0 4px 8px;isolation:isolate}
-.hand-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;flex:0 0 var(--hand-card-width);width:var(--hand-card-width);height:174px;min-height:174px;padding:9px 6px 12px;border:1.5px solid #9b9791;border-radius:12px;background:linear-gradient(110deg,#fffef9,#f6f0e6);box-shadow:2px 4px 0 #51473920;text-align:left;color:var(--ink);transform:translateY(var(--fan-lift)) rotate(var(--fan-angle));transform-origin:50% 100%;z-index:var(--card-index);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;scroll-margin-inline:12px;overflow:hidden}
-.hand-card:not(:first-child){margin-left:calc(var(--hand-step) - var(--hand-card-width))}
-.hand-card:after{content:'✦';position:absolute;right:13px;top:52px;font-size:38px;color:#cfc0d9;opacity:.2;pointer-events:none}
+.hand-scroll{position:relative;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#ae9cbb #e9dfd2;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding:16px 8px 12px;-webkit-overflow-scrolling:touch}
+.hand-track{position:relative;display:flex;flex-wrap:nowrap;align-items:stretch;width:max-content;min-width:100%;padding:0 var(--hand-edge,4px) 10px;isolation:isolate}
+.hand-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;flex:0 0 var(--hand-card-width);width:var(--hand-card-width);height:auto;min-height:310px;padding:12px 12px 24px;border:1.5px solid #9b9791;border-radius:12px;background:linear-gradient(110deg,#fffef9,#f6f0e6);box-shadow:2px 4px 0 #51473920;text-align:left;color:var(--ink);transform:translateY(var(--fan-lift)) rotate(var(--fan-angle));transform-origin:50% 100%;z-index:var(--card-index);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;scroll-snap-align:center;overflow:hidden}
+.hand-card:not(:first-child){margin-left:-96px}
 .hand-card.spell{border-color:#a28ab7}
 .hand-card.monster{border-color:#b78a6a}
 .hand-card.is-playable{box-shadow:inset 0 3px 0 #ae96bd,2px 4px 0 #51473920}
-.hand-card .card-type{font-size:.48rem;padding:3px 4px;letter-spacing:.02em;line-height:1.2;margin-bottom:10px;max-width:calc(var(--hand-step) - 9px);overflow:hidden;white-space:nowrap}
-.hand-card-art{display:block;width:calc(var(--hand-step) - 10px);height:64px;flex:none;overflow:hidden;border-radius:7px;border:1px solid #e6dfd3;background:#fbf7ed;margin-bottom:8px}
-.hand-card-art>svg{display:block;width:100%;height:100%;min-height:0;max-width:100%;border-radius:5px}
-.hand-card strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;width:calc(var(--hand-step) - 10px);max-height:44px;overflow:hidden;font-family:'Space Grotesk',sans-serif;font-size:.64rem;line-height:1.3;overflow-wrap:anywhere}
-.hand-card-ready{position:absolute;left:8px;bottom:5px;font-size:.68rem;color:#8f6da9}
-.hand-card:focus-visible{z-index:40;outline:3px solid var(--ink);outline-offset:-3px;transform:translateY(-5px);box-shadow:3px 8px 0 #51473925}
+.hand-card.is-focused{z-index:40;transform:none;box-shadow:inset 0 3px 0 #ae96bd,3px 5px 0 #51473920}
+.hand-card strong{display:block;width:100%;min-height:2.6em;font-family:'Space Grotesk',sans-serif;font-size:.94rem;line-height:1.3;overflow-wrap:anywhere}
+.hand-card-art{display:block;width:100%;height:112px;flex:none;overflow:hidden;border-radius:8px;border:1px solid #e6dfd3;background:#fbf7ed}
+.hand-card-art>svg{display:block;width:100%;height:100%;min-height:0;max-width:100%;border-radius:7px}
+.hand-card .card-type{font-size:.6rem;padding:3px 5px;letter-spacing:.05em;line-height:1.2;max-width:100%;white-space:normal}
+.hand-card-text{display:block;width:100%;font-size:.875rem;line-height:1.5;white-space:normal;overflow-wrap:anywhere;visibility:hidden}
+.hand-card.is-focused .hand-card-text{visibility:visible}
+.hand-card-ready{position:absolute;left:12px;bottom:6px;font-size:.7rem;color:#8f6da9}
+.hand-card:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
 .hand-instructions{font-size:.72rem;line-height:1.4;color:var(--muted);text-align:center;margin:5px 0 0}
-.hand-area[data-hand-expanded=true] .hand-card{flex-basis:156px;width:156px;height:202px;min-height:202px;margin-left:0;transform:none;scroll-snap-align:start}
+.hand-area[data-hand-expanded=true] .hand-card{margin-left:0;transform:none;z-index:auto;scroll-snap-align:start}
 .hand-area[data-hand-expanded=true] .hand-track{gap:12px}
 .hand-area[data-hand-expanded=true] .hand-scroll{scroll-snap-type:x proximity}
-.hand-area[data-hand-expanded=true] .hand-card .card-type{max-width:none;font-size:.58rem;margin-bottom:7px}
-.hand-area[data-hand-expanded=true] .hand-card-art{width:100%;height:104px}
-.hand-area[data-hand-expanded=true] .hand-card strong{width:100%;font-size:.82rem;max-height:48px}
+.hand-area[data-hand-expanded=true] .hand-card-text{visibility:visible}
 dialog:has(.hand-preview){width:min(420px,calc(100% - 24px));padding:26px;scroll-padding-top:15px}
 .hand-preview-nav{display:flex;align-items:center;justify-content:center;gap:18px;margin:0 30px 12px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .hand-preview-nav .button{min-width:44px;min-height:44px;padding:8px 12px}
@@ -401,7 +401,7 @@ dialog:has(.hand-preview){width:min(420px,calc(100% - 24px));padding:26px;scroll
 .hand-preview-actions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
 .hand-preview-actions .button{min-height:48px;white-space:normal;line-height:1.4}
 @media (hover:hover) and (pointer:fine){
-  .hand-card:hover{z-index:var(--card-index);transform:translateY(-7px) rotate(0);box-shadow:4px 8px 0 #51473925}
+  .hand-card.is-focused:hover{transform:translateY(-2px);box-shadow:4px 7px 0 #51473925}
 }
 @media (max-width:760px){
   .game-bahamut .hand-area{padding:10px}
