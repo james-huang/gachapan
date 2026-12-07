@@ -17,7 +17,7 @@
 
 ## Deliberate browser conventions
 
-- JELLY! / Drop Rainbow supports single-device play on a shared public board. All other playable games require online rooms with one device per player.
+- All nine playable games support one-device local play and testing, with seat switching and privacy curtains for private decisions. Use online rooms for separate devices and simultaneous race play.
 - Network speed ties use host arrival order. All players should recognize that network latency can affect a close race.
 - Unresolved vocabulary, performance, and meaning judgments are left to players. Votes are required rather than pretending an automated speech or dictionary judge exists.
 - Shared leading scores produce shared victory when no verified tiebreak is available.

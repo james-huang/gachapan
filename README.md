@@ -1,6 +1,6 @@
 # Gachapan
 
-An unofficial English microboard game arcade with private browser-to-browser multiplayer and single-device JELLY! play with browser saves. Built as static HTML, CSS, and JavaScript for GitHub Pages.
+An unofficial English microboard game arcade with private browser-to-browser multiplayer and local pass-and-play with browser saves. Built as static HTML, CSS, and JavaScript for GitHub Pages.
 
 **Play:** https://gachapan.com/
 
@@ -35,15 +35,15 @@ npm run dev
 
 Open `http://localhost:4173`. If that port is busy, use `PORT=4174 npm run dev`.
 
-All games support online rooms with one device per player. JELLY! / Drop Rainbow also supports **One device**: enter names and take turns on its shared public board. The other eight games are online-only.
+All nine playable games offer **Play game → One device** for local play and testing, or **Host online** for one device per player. Enter player names to start locally, then switch seats to make each player’s moves. Private screens are covered when switching players; use **Hide my screen** before passing the device. Race games and simultaneous choices are taken in turn on one device.
 
-JELLY! saves automatically in the browser. **Export save** downloads the table. **Import a JELLY! save** in the collection restores it for single-device play. Only JELLY! saves can be resumed or imported; older saves for other games cannot reopen single-device play. The browser keeps the most recent JELLY! game, not a permanent history.
+Every game saves automatically in the browser. **Export save** downloads the full table, including private hands. **Import a save** in the collection restores it for one-device play, and **Resume game** reopens the saved table. Existing version 1 saves can be resumed or imported for any playable game. The browser keeps the most recent game, not a permanent history.
 
 ## Play online
 
-Choose **Host game** and enter your name to create a room. For JELLY!, choose **Play game → Host online**. Share the room code or invite link; friends choose **Join a room**. Start when the required number of players is connected. The host chooses the game and takes the first seat.
+Choose **Play game → Host online** and enter your name to create a room. Share the room code or invite link; friends choose **Join a room**. Start when the required number of players is connected. The host chooses the game and takes the first seat.
 
-The host holds authoritative state. Each connection receives a separate filtered view and only legal actions for that seat. Guest actions are validated against the current decision window; room and match identifiers prevent replay across games. Simultaneous votes and race claims use host arrival order. Keep the host tab open. Guests can reload and rejoin from the same browser tab; a host reload ends the room. Only JELLY! keeps a saved table that can be resumed on one device.
+The host holds authoritative state. Each connection receives a separate filtered view and only legal actions for that seat. Guest actions are validated against the current decision window; room and match identifiers prevent replay across games. Simultaneous votes and race claims use host arrival order. Keep the host tab open. Guests can reload and rejoin from the same browser tab; a host reload ends the room. The host’s saved table can be resumed on one device.
 
 PeerJS 1.5.5 is vendored with its MIT license. Public PeerJS Cloud supplies signaling; Google STUN helps establish a direct WebRTC connection. There is no TURN relay, account system, dedicated game backend, matchmaking, host migration, built-in voice/video, or AI opponent. Some network policies/NAT combinations will prevent connection. Party performances require a separate call and human judgment. See [network details](docs/network.md).
 
@@ -85,7 +85,7 @@ curl -I https://gachapan.com/
 
 See [GitHub’s custom-domain documentation](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) for the authoritative DNS values and HTTPS setup.
 
-All asset and module paths are relative, so the build works at the custom-domain root and under a project subpath. Production does not require Node, API keys, a database, or a build server after deployment. JELLY! browser saves belong to their original origin; export a JELLY! save from the previous site and import it on `gachapan.com` to carry it over.
+All asset and module paths are relative, so the build works at the custom-domain root and under a project subpath. Production does not require Node, API keys, a database, or a build server after deployment. Browser saves belong to their original origin; export a save from the previous site and import it on `gachapan.com` to carry it over.
 
 ## Research and implementation notes
 

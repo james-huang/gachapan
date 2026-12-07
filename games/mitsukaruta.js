@@ -14,6 +14,7 @@ function checkEnd(s) {
 }
 export const game = {
   id: "mitsukaruta",
+  localPlay: true,
   title: "Word Hive",
   subtitle: "Seven letters. A world of words.",
   icon: "🐝",

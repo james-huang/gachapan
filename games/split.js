@@ -109,6 +109,7 @@ const shapeCard = (shape, title, text = "") => ({
 });
 export const game = {
   id: "split",
+  localPlay: true,
   title: "SPLIT",
   subtitle: "Two pieces. One perfect fit.",
   icon: "🧩",

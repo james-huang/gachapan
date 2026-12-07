@@ -12,11 +12,11 @@ Validation performed on December 6, 2026.
 
 ## Play mode update
 
-Single-device play is now available only for JELLY! / Drop Rainbow. Browser checks confirmed that all other setup dialogs offer room creation only, while JELLY! offers both One device and Host online. A live Hungry Bahamut room reached the waiting lobby and displayed the updated host exit message.
+One-device local play and testing are restored for all nine playable games. Chrome checks confirmed that every setup dialog offers both One device and Host online, each game starts locally and allows switching seats, and private screens stay covered until revealed. Hide my screen restores the privacy curtain.
 
-JELLY! advanced to the next player without a privacy curtain and resumed the same turn after reload. Importing a legacy Bahamut save displayed the online-room guidance without replacing the existing JELLY! save. The resume reader accepted JELLY! and rejected saves for all eight online-only games. Site checks, all 72 tests, and the build passed.
+Every game exported a save, resumed the selected seat after reload, and imported the exported save successfully. No browser errors occurred. The release passed the full test suite, site checker, production build, and whitespace checks.
 
-The complete-match and save checks below record earlier validation, before this play mode restriction.
+The complete-match checks below record earlier validation of the local game flows.
 
 ## Complete Chrome matches
 

@@ -239,6 +239,7 @@ function endTurn(s) {
 }
 export const game = {
   id: "bahamut",
+  localPlay: true,
   title: "Hungry Bahamut",
   subtitle: "Tiny deck. Enormous dragon.",
   players: [2, 2],

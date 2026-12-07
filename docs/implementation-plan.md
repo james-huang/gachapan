@@ -16,7 +16,7 @@ Expose legal actions and an immutable reducer. Reject invalid actors and actions
 
 Use static ES modules and no framework or runtime package installation. Implement a responsive catalog and game screen, original vector art, keyboard-operable controls, accessible dialogs, and reduced-motion support. Provide English rules in each game.
 
-Keep public scores separate from private hands. Use online rooms with one device per player for private information and simultaneous actions. Offer single-device play only for JELLY! / Drop Rainbow, including autosave and explicit export/import. Reject older single-device saves for other games.
+Keep public scores separate from private hands. Use online rooms with one device per player for private information and simultaneous actions. Offer single-device local play and testing for all nine games, including seat switching, privacy curtains, autosave, and explicit export/import. Accept existing compatible saves for every playable game.
 
 ## 4. Add network multiplayer — completed
 
@@ -30,7 +30,7 @@ Implement nine playable adaptations. Use original English prompt decks for langu
 
 ## 6. Validate and deploy — automated
 
-Run syntax/asset/API checks and rule/transport tests. Exercise the actual browser interface for single-device JELLY!, online cancellation, shared turns, guest reconnection, and mobile overflow. Generate and solve spatial puzzles through complete matches. Publish only built site assets with a GitHub Actions workflow, then verify the production site at its project-specific custom domain, `https://gachapan.com/`.
+Run syntax/asset/API checks and rule/transport tests. Exercise the actual browser interface for single-device play across the collection, online cancellation, shared turns, guest reconnection, and mobile overflow. Generate and solve spatial puzzles through complete matches. Publish only built site assets with a GitHub Actions workflow, then verify the production site at its project-specific custom domain, `https://gachapan.com/`.
 
 ## Further work
 

@@ -162,7 +162,7 @@ function home() {
   handResizeObserver?.disconnect();
   document.body.classList.remove("game-active");
   const saved = readSave();
-  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br>Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></section><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><div><div class="eyebrow">Pick a capsule</div><h2>Good things come in small games.</h2><p>Nine playable adaptations. One more game to discover.</p></div><span class="badge">English rules · online rooms</span></div><div class="save-import"><button class="text-button" data-import>Import a JELLY! save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
+  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br>Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></section><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><div><div class="eyebrow">Pick a capsule</div><h2>Good things come in small games.</h2><p>Nine playable adaptations. One more game to discover.</p></div><span class="badge">English rules · online rooms</span></div><div class="save-import"><button class="text-button" data-import>Import a save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
     .filter(
       (g) =>
         filter === "all" ||
@@ -173,7 +173,7 @@ function home() {
     .map(tile)
     .join(
       "",
-    )}${filter === "all" ? `<article class="game-tile study game-wizards"><div class="tile-art">${coverArt('wizards')}<span class="tile-stamp">RULE STUDY</span></div><div class="tile-body"><div class="study-label">The next capsule</div><h3>Wizard’s Cup</h3><p>A team of six. A tournament of magical duels.</p><div class="tile-meta"><span>♧ 2 players</span><span>◷ 20 min</span></div><div class="tile-actions">${button("Read the English guide", "data-wizards")}<a class="text-button" href="https://en.boardgamearena.com/gamepanel?game=wizardscup" target="_blank" rel="noopener noreferrer">Licensed online play</a></div></div></article>` : ""}</div><section class="how" aria-label="Ways to play"><div><div class="how-icon" aria-hidden="true">♧</div><h3>Everyone gets a seat.</h3><p>Play on your own devices. Private hands, prompts, and choices stay on the right screen.</p></div><div><div class="how-icon" aria-hidden="true">⌘</div><h3>Your table, anywhere.</h3><p>Host a private room and share the code. For charades and conversation games, bring your favorite video call.</p></div><div><div class="how-icon" aria-hidden="true">✦</div><h3>One phone? Play JELLY!</h3><p>Share the public board and take turns on one device. JELLY! saves your progress so you can finish later.</p></div></section></section>`;
+    )}${filter === "all" ? `<article class="game-tile study game-wizards"><div class="tile-art">${coverArt('wizards')}<span class="tile-stamp">RULE STUDY</span></div><div class="tile-body"><div class="study-label">The next capsule</div><h3>Wizard’s Cup</h3><p>A team of six. A tournament of magical duels.</p><div class="tile-meta"><span>♧ 2 players</span><span>◷ 20 min</span></div><div class="tile-actions">${button("Read the English guide", "data-wizards")}<a class="text-button" href="https://en.boardgamearena.com/gamepanel?game=wizardscup" target="_blank" rel="noopener noreferrer">Licensed online play</a></div></div></article>` : ""}</div><section class="how" aria-label="Ways to play"><div><div class="how-icon" aria-hidden="true">♧</div><h3>Everyone gets a seat.</h3><p>Play on your own devices. Private hands, prompts, and choices stay on the right screen.</p></div><div><div class="how-icon" aria-hidden="true">⌘</div><h3>Your table, anywhere.</h3><p>Host a private room and share the code. For charades and conversation games, bring your favorite video call.</p></div><div><div class="how-icon" aria-hidden="true">✦</div><h3>One device? Take turns.</h3><p>Choose One device for local play or testing. Switch between players, keep private screens to yourself, and pick up later with autosave.</p></div></section></section>`;
   bindCommon();
 }
 function rules(g) {
@@ -184,7 +184,7 @@ function rules(g) {
 }
 function about() {
   openModal(
-    `<div class="dialog-icon">✦</div><h2>Big ideas. Tiny games.</h2><p class="about-p">Gachapan is an unofficial English adaptation project inspired by the JELLY JELLY GAMES microboard game series. Game design credits belong to their original creators.</p><p class="about-p">The photographed Hungry Bahamut deck is translated in full. Other games use the publisher’s linked rules, with original English prompt decks or generated puzzles where the capsule components aren’t available. Every game explains its edition and changes.</p><p class="about-p">JELLY! can be played on one device and saves your progress here. All other games use online rooms. Online rooms use a public signaling service to connect players’ browsers; the host keeps the game open and holds the full state. No account, game server, analytics, or microphone access is required. Restrictive networks may prevent a direct connection.</p><div class="field"><label for="import-save">Load an exported JELLY! save</label><input type="file" id="import-save" accept=".json,application/json"></div><p class="about-p">Conversation and performance games need people to judge; use a separate voice or video call for online play.</p><div class="rules-source"><a href="https://jelly2games.com/microboardgames" target="_blank" rel="noopener noreferrer">Original collection</a><a href="https://github.com/james-huang/gachapan" target="_blank" rel="noopener noreferrer">Source & credits</a></div>`,
+    `<div class="dialog-icon">✦</div><h2>Big ideas. Tiny games.</h2><p class="about-p">Gachapan is an unofficial English adaptation project inspired by the JELLY JELLY GAMES microboard game series. Game design credits belong to their original creators.</p><p class="about-p">The photographed Hungry Bahamut deck is translated in full. Other games use the publisher’s linked rules, with original English prompt decks or generated puzzles where the capsule components aren’t available. Every game explains its edition and changes.</p><p class="about-p">All nine games support one-device play with browser saves, plus online rooms with one device per player. Online rooms use a public signaling service to connect players’ browsers; the host keeps the game open and holds the full state. No account, game server, analytics, or microphone access is required. Restrictive networks may prevent a direct connection.</p><div class="field"><label for="import-save">Load an exported save</label><input type="file" id="import-save" accept=".json,application/json"></div><p class="about-p">Conversation and performance games need people to judge; use a separate voice or video call for online play.</p><div class="rules-source"><a href="https://jelly2games.com/microboardgames" target="_blank" rel="noopener noreferrer">Original collection</a><a href="https://github.com/james-huang/gachapan" target="_blank" rel="noopener noreferrer">Source & credits</a></div>`,
     "About Gachapan",
   );
   modalContent.querySelector("#import-save").onchange = async (e) => {
@@ -195,7 +195,7 @@ function about() {
       const v = JSON.parse(await file.text());
       const g = byId[v.gameId];
       if (g && !g.localPlay)
-        throw new Error("Only JELLY! supports single-device saves. Create an online room for this game.");
+        throw new Error("This game does not support single-device saves.");
       if (
         v.version !== 1 ||
         !g ||
@@ -251,7 +251,7 @@ function openSetup(id, setupMode, count) {
             )
             .join(
               "",
-            )}</select></div><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div><label for="player-${i}">Player ${i + 1}${i === 0 && g.id === "bahamut" ? " · goes first" : ""}${i === 0 && g.id === "poiyone" ? " · parent" : ""}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"></div>`).join("")}</div>`
+            )}</select></div><p class="form-note">Play locally or test every seat on one device. Switch players to make their moves; reveal private screens only for that player. Race games and simultaneous choices are taken in turn.</p><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div><label for="player-${i}">Player ${i + 1}${i === 0 && g.id === "bahamut" ? " · goes first" : ""}${i === 0 && g.id === "poiyone" ? " · parent" : ""}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"></div>`).join("")}</div>`
         : `<div class="field"><label for="host-name">Your name</label><input id="host-name" name="host" value="Player 1" maxlength="24" required autocomplete="nickname"></div><p class="form-note">Host a room for ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players. Friends join with your code; start when everyone is connected. Keep this tab open. A direct connection may not work on restrictive networks.</p>`
     }${button(setupMode === "local" ? "Start playing" : "Create room", 'type="submit"', "primary full")}</form>`,
     `${g.title} setup`,
@@ -302,7 +302,7 @@ function startLocal(g, names) {
   game = g;
   state = nextState;
   snapshot = null;
-  viewer = 0;
+  viewer = state.turn ?? state.parent ?? 0;
   matchId = randomId();
   covered = privacyKey(g, state, viewer) !== null;
   disconnected = "";
@@ -789,7 +789,7 @@ function renderGame() {
   }).join("");
   const decidingWithHand = usedActions.size > 0;
   const spreadControl = hand ? button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost") : "";
-  const headerTools = game.id === "bahamut" && hand && !network && !covered && !s.winner ? button("Hide my cards", "data-hide", "small ghost") : "";
+  const headerTools = !network && !covered && privacyKey(game, state, viewer) !== null ? button("Hide my screen", "data-hide", "small ghost") : "";
   const headerControls = headerTools ? `<div class="status-tools">${headerTools}</div>` : "";
   const decisionActions = show && !disconnected ? actions.map((a, i) => {
     if (usedActions.has(i)) return "";
@@ -979,7 +979,7 @@ function exportSave() {
   a.download = `gachapan-${game.id}-save.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast("JELLY! save exported.");
+  toast("Save exported. It includes all hands; keep it private.");
 }
 async function copyInvite() {
   if (!room) return;
@@ -1003,7 +1003,7 @@ async function copyInvite() {
 function leave() {
   if (room) {
     openModal(
-      `<h2>Leave this table?</h2><p class="dialog-sub">${mode === "host" ? game.localPlay ? "Leaving closes the room for everyone. Your JELLY! game is saved here for single-device play." : "Leaving closes the room for everyone and ends this game." : "You can rejoin from this tab while the host keeps the room open."}</p>${button("Leave room", "data-confirm-leave", "primary full")}`,
+      `<h2>Leave this table?</h2><p class="dialog-sub">${mode === "host" ? game.localPlay ? "Leaving closes the room for everyone. Your game is saved here for single-device play." : "Leaving closes the room for everyone and ends this game." : "You can rejoin from this tab while the host keeps the room open."}</p>${button("Leave room", "data-confirm-leave", "primary full")}`,
       "Leave room",
     );
     modalContent.querySelector("[data-confirm-leave]").onclick = () => {
@@ -1038,7 +1038,7 @@ function bindCommon() {
       const v = JSON.parse(await file.text()),
         g = byId[v.gameId];
       if (g && !g.localPlay)
-        throw new Error("Only JELLY! supports single-device saves. Create an online room for this game.");
+        throw new Error("This game does not support single-device saves.");
       if (
         v.version !== 1 ||
         !g ||
@@ -1059,7 +1059,7 @@ function bindCommon() {
       }
       localStorage.setItem(SAVE, JSON.stringify(v));
       restore();
-      toast("JELLY! saved game restored.");
+      toast("Saved game restored for one-device play.");
     } catch (error) {
       toast(error.message || "That save could not be opened.");
     }

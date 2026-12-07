@@ -166,6 +166,7 @@ function newRhyme(s) {
 }
 export const rhyme = {
   id: "rhyme",
+  localPlay: true,
   title: "Rhyme Party",
   subtitle: "Find a word. Drop a verse.",
   icon: "🎤",
@@ -285,6 +286,7 @@ function nextFood(s) {
 }
 export const pakumogu = {
   id: "pakumogu",
+  localPlay: true,
   title: "Pakumogu",
   subtitle: "A delicious game of charades.",
   icon: "🍜",
@@ -389,6 +391,7 @@ export const pakumogu = {
 };
 export const henken = {
   id: "henken",
+  localPlay: true,
   title: "First Impressions",
   subtitle: "Who seems most likely?",
   icon: "💡",
@@ -512,6 +515,7 @@ function endTaboo(s) {
 }
 export const taboo = {
   id: "taboo",
+  localPlay: true,
   title: "Taboo Talk",
   subtitle: "Everyone knows your taboo. Except you.",
   icon: "🤫",
@@ -651,6 +655,7 @@ export const taboo = {
 };
 export const poiyone = {
   id: "poiyone",
+  localPlay: true,
   title: "That’s So You!",
   subtitle: "Think alike. Win together.",
   icon: "🫖",
