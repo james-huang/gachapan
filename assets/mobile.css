@@ -270,9 +270,17 @@
 .hand-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .hand-heading h3{margin-bottom:0;flex-wrap:wrap}
 .hand-controls{display:flex;justify-content:flex-end;flex:none}
-.supply-art{display:block;width:62px;height:52px;grid-row:1 / span 2}
-.table-supplies{justify-content:center;padding:12px;border:1px solid #c9baa6;border-radius:18px;background:linear-gradient(#fffaf0,#eee5d5);box-shadow:inset 0 2px 0 #fffdf8,0 4px 0 #d9d0c1}
-.table-supplies .supply{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;align-content:center;min-width:112px;border:0;background:none;padding:0 12px;text-align:left;box-shadow:none;border-radius:8px}
+.status-message{display:flex;align-items:center;justify-content:space-between;gap:15px;flex:1;min-width:0}
+.play-status.has-response{position:sticky;top:max(8px,env(safe-area-inset-top));z-index:25;flex-wrap:wrap;padding:12px 16px;gap:10px}
+.has-response .status-message{flex-basis:100%}
+.has-response .save-mark{display:none}
+.status-actions{display:flex;flex-wrap:wrap;gap:8px}
+.status-actions .button{min-height:44px;padding:9px 14px;font-size:.85rem}
+.supply-art{display:block;width:34px;height:32px;grid-row:1 / span 2}
+.table-supplies{justify-content:center;padding:5px 8px;border:1px solid #c9baa6;border-radius:12px;background:linear-gradient(#fffaf0,#eee5d5);box-shadow:inset 0 1px 0 #fffdf8}
+.table-supplies .supply{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;align-content:center;min-width:94px;min-height:44px;border:0;background:none;padding:0 8px;text-align:left;box-shadow:none;border-radius:8px}
+.table-supplies .supply small{font-size:.65rem}
+.table-supplies .supply strong{font-size:.85rem}
 .table-supplies .supply small{align-self:end;margin:0}
 .table-supplies .supply strong{align-self:start;font-variant-numeric:tabular-nums}
 .table-supplies button.supply:hover{background:#fffdf8aa}
@@ -284,7 +292,7 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
 .card-inspection .playing-card .card-face>svg{height:170px}
 .card-inspection .playing-card p{font-size:1rem}
 @media (max-width:760px), (max-height:500px) and (max-width:950px) and (orientation:landscape){
-  html:has(.play-shell.game-bahamut){scroll-padding-bottom:calc(115px + env(safe-area-inset-bottom))}
+  html:has(.play-shell.game-bahamut){scroll-padding-bottom:calc(74px + env(safe-area-inset-bottom))}
   body.game-active{padding-bottom:env(safe-area-inset-bottom)}
   .game-active .site-header{display:none}
   .game-active .play-shell{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:calc(30px + env(safe-area-inset-bottom))}
@@ -297,6 +305,9 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
   .game-menu-toggle{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #aebfc0;border-radius:13px;background:linear-gradient(#fffdf8,#f0eee5);box-shadow:0 2px 0 #c4ceca;color:var(--ink);font-size:1.45rem}
   .game-active .play-status{padding:10px 12px;margin-bottom:10px;border-radius:10px;box-shadow:none}
   .game-active .play-status h2{font-size:.92rem;line-height:1.4}
+  .game-active .play-status.has-response{gap:8px}
+  .status-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .status-actions .button{font-size:.76rem;padding:8px}
   .game-active .seat-row{display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;padding-bottom:9px;margin-bottom:10px;scrollbar-width:thin}
   .game-active .seat-row>span,.game-active .seat-count,.game-active .seat-row>[data-hide]{display:none}
   .game-active .seat{flex:0 0 auto;padding:8px 14px;min-height:44px;font-size:.78rem}
@@ -333,14 +344,14 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
   .game-bahamut [data-section=player] .playing-card strong{font-size:.7rem;line-height:1.25}
   .game-bahamut [data-section=player] .playing-card p,.game-bahamut [data-section=player] .card-type{display:none}
   .game-bahamut .hand-controls .button{min-height:44px;padding:9px 18px;font-size:.85rem}
-  .game-bahamut.play-shell{padding-bottom:calc(115px + env(safe-area-inset-bottom))}
-  .game-active .table-supplies{position:fixed;z-index:20;bottom:0;left:0;right:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid #c9baa6;border-bottom:0;border-radius:20px 20px 0 0;padding:5px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-shadow:inset 0 2px 0 #fffdf8,0 -3px 14px #2334430d}
-  .game-active .table-supplies .supply{position:relative;grid-template-columns:1fr;justify-items:center;gap:0;min-width:0;min-height:80px;padding:0 3px;border-right:1px solid #c9baa640;border-radius:0}
+  .game-bahamut.play-shell{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  .game-active .table-supplies{position:fixed;z-index:20;bottom:0;left:0;right:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid #c9baa6;border-bottom:0;border-radius:12px 12px 0 0;padding:3px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));box-shadow:inset 0 1px 0 #fffdf8,0 -2px 8px #2334430d}
+  .game-active .table-supplies .supply{position:relative;grid-template-columns:24px auto;justify-content:center;justify-items:center;column-gap:3px;row-gap:0;min-width:0;min-height:44px;padding:0 3px;border-right:1px solid #c9baa640;border-radius:0}
   .game-active .table-supplies .supply:last-child{border-right:0}
-  .game-active .table-supplies .supply-art{grid-row:1;width:62px;height:53px;filter:drop-shadow(0 1px 0 #fffdf8)}
-  .game-active .table-supplies .supply small{font-size:.65rem;line-height:1.35;align-self:center;text-align:center;color:#655f57}
-  .game-active .table-supplies .supply strong{position:absolute;top:30px;left:calc(50% + 7px);display:grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border:1px solid #c4b599;border-radius:50%;background:#fffdf6;box-shadow:0 2px 0 #b7a98b35;font-size:.78rem;line-height:1;color:var(--ink)}
-  .game-active #toast{bottom:calc(106px + env(safe-area-inset-bottom))}
+  .game-active .table-supplies .supply-art{grid-row:1;grid-column:1;width:28px;height:26px}
+  .game-active .table-supplies .supply small{grid-row:2;grid-column:1/-1;font-size:.6rem;line-height:1.2;align-self:center;text-align:center;color:#655f57}
+  .game-active .table-supplies .supply strong{position:static;grid-row:1;grid-column:2;align-self:center;font-size:.78rem;line-height:1;color:var(--ink)}
+  .game-active #toast{bottom:calc(64px + env(safe-area-inset-bottom))}
   .discard-cards{grid-template-columns:minmax(0,1fr)}
 }
 
@@ -353,15 +364,47 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
   .game-bahamut .game-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
   .game-bahamut .game-board>section{grid-column:1/-1}
   .game-bahamut .game-board>[data-section=player]{grid-column:auto;margin-bottom:8px}
-  .game-active .table-supplies .supply{min-height:58px}
-  .game-active .table-supplies .supply-art{height:36px}
-  .game-active .table-supplies .supply strong{top:15px}
-  .game-bahamut.play-shell{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 }
 
 @media (max-width:480px){
   .game-active .play-emblem{display:none}
   .game-active .play-top{gap:9px}
+}
+
+/* Public player summaries double as the local seat selector. */
+.duel-player-controls{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.duel-players{display:grid;grid-template-columns:repeat(2,minmax(0,176px));gap:12px;max-width:100%;width:364px}
+.player-status-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:5px;aspect-ratio:1;min-width:0;padding:13px;border:1.5px solid #b6cbd0;border-radius:16px;background:#f5faf8;color:var(--ink);text-align:left;font:inherit;box-shadow:0 3px 0 #bed0cf55}
+button.player-status-card{cursor:pointer;transition:background .15s,border-color .15s}
+button.player-status-card:hover{border-color:var(--ink);background:#eaf3ef}
+.player-status-card.is-selected,.player-status-card.is-selected:hover{background:var(--ink);border-color:var(--ink);color:#fffaf0;box-shadow:0 3px 0 var(--game-accent)}
+button.player-status-card:focus-visible{outline:3px solid var(--game-accent);outline-offset:4px}
+.player-view{font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.player-name{font-family:'Space Grotesk',sans-serif;font-size:1.08rem;line-height:1.2;overflow-wrap:anywhere;max-width:100%}
+.player-hearts{color:#d74c48;font-size:1.5rem;line-height:1;letter-spacing:2px;white-space:nowrap}
+.is-selected .player-hearts{color:#ff9589}
+.heart-empty{color:#70848d}
+.is-selected .heart-empty{color:#a8b9bf}
+.player-resources{display:flex;gap:16px;margin:3px 0}
+.player-resources>span{display:grid;grid-template-columns:19px auto;align-items:center;column-gap:5px}
+.player-resources svg{width:19px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;grid-row:1/3;opacity:.8}
+.player-resources strong{font-size:1rem;line-height:1}
+.player-resources small{font-size:.62rem;line-height:1.3;opacity:.75}
+.player-turn{display:flex;align-items:center;gap:5px;min-height:20px;font-size:.65rem;line-height:1.25;font-weight:600}
+.player-turn:before{content:'';width:6px;height:6px;flex:none;border-radius:50%;background:currentColor;opacity:.3}
+.needs-action .player-turn:before{background:var(--game-accent);opacity:1;box-shadow:0 0 0 3px #ed615518}
+.needs-action .player-turn{font-weight:700}
+@media(max-width:760px){
+  .duel-player-controls{gap:8px;margin-bottom:12px}
+  .duel-player-controls>[data-hide]{font-size:.75rem;min-height:36px;padding:7px 10px}
+}
+@media(max-width:380px){
+  .duel-players{gap:9px}
+  .player-status-card{padding:10px;gap:4px;border-radius:13px}
+  .player-name{font-size:.94rem}
+  .player-hearts{font-size:1.3rem;letter-spacing:1px}
+  .player-resources{gap:12px;margin:1px 0}
+  .player-turn{font-size:.6rem}
 }
 
 /* A centered, readable focus card in Fan; full cards throughout Spread. */
