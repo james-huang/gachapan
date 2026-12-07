@@ -27,6 +27,33 @@ test('Bahamut reports zero life and filtered hand counts and only offers afforda
  assert.deepEqual(bahamut.actions(s,0).map(a=>a.id),['accept']);
 });
 
+test('Bahamut hand cards connect to legal moves without duplicating choices from other piles',()=>{
+ const s=bahamut.setup(['A','B']);
+ s.players[0].hand=['bahamut','baby','knife','summon','glasses'];
+ const clickable=()=>{
+  const actions=bahamut.actions(s,0);
+  const hand=bahamut.table(bahamut.view(s,0),0).find(t=>t.kind==='hand');
+  return hand.cards.filter(c=>actions.some(a=>a.id===c.actionId)).map(c=>c.actionId);
+ };
+ assert.deepEqual(clickable(),['play:baby','play:knife','play:summon','play:glasses']);
+ s.plays=0;
+ assert.deepEqual(clickable(),[]);
+ s.phase='trim';
+ assert.equal(clickable().length,5);
+ assert.ok(clickable().every(id=>id.startsWith('trim:')));
+ s.phase='choice';s.choice={kind:'summon'};s.resolving='summon';
+ assert.deepEqual(clickable(),['choose:bahamut','choose:baby']);
+ s.choice={kind:'discard',remaining:2};
+ assert.equal(clickable().length,5);
+ s.choice={kind:'glasses'};
+ assert.deepEqual(clickable(),[]);
+ s.phase='react';s.resolving='knife';
+ assert.deepEqual(clickable(),[]);
+ const opponent=bahamut.table(bahamut.view(s,1),1).find(t=>t.kind==='hand');
+ assert.equal(opponent.cards.length,s.players[1].hand.length);
+ assert.ok(!opponent.cards.some(c=>c.actionId));
+});
+
 test('public boards remain visible while private ballots and new food prompts are protected',()=>{
  const s=pakumogu.setup(['A','B','C']);
  assert.notEqual(privacyKey(pakumogu,s,0),null);

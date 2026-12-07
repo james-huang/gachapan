@@ -67,6 +67,3 @@
 @media(max-width:760px){.tile-art{height:170px}.dialog-art{width:calc(100% + 46px);margin:-28px -23px 23px;height:155px}.play-emblem{width:61px;height:61px;border-radius:16px}.play-title{gap:13px}.play-title h1{font-size:1.6rem}.board-section{padding:14px;margin-bottom:18px}.card-face{min-height:100px}.card-face>svg:not(.shape){height:100px}.playing-card{padding:9px}.action-card{padding:9px}.play-tools{gap:7px}.play-tools .button{font-size:.76rem;padding:8px 10px}.play-status h2{font-size:1rem}.victory h2{font-size:1.65rem}}
 @media(max-width:400px){.tile-art{height:146px}.tile-stamp{font-size:.5rem;padding:4px 6px}.board-section{padding:10px}.play-shell{padding-left:12px;padding-right:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.card-dealt{opacity:1!important;transform:none!important}.victory-sparks{display:none}.game-tile:hover .cover-art{transform:none}}
-
-.mobile-move-jump{display:none}
-@media(max-width:900px){.mobile-move-jump{display:inline-flex}}

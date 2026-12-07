@@ -1,3 +1,4 @@
+import {supplyArt} from './table-supplies.js';
 import {preservedDraft} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
 import {namesValid,randomId} from './utils.js';
@@ -140,10 +141,16 @@ function face(card, target = false) {
 function cardMarkup(card) {
   return `<article class="playing-card ${esc((card.type || "").toLowerCase())}${card.matched ? " matched" : ""}"><div class="card-face" ${card.color ? `style="background:${esc(card.color)}55"` : ""}>${face(card, card.title === "Target")}</div>${card.type ? `<span class="card-type">${esc(card.type)}</span>` : ""}<strong>${esc(card.title)}</strong>${card.text ? `<p>${esc(card.text)}</p>` : ""}</article>`;
 }
+function fieldCardMarkup(card, key) {
+  return cardMarkup(card)
+    .replace('<article ', `<button type="button" data-card-info="${key}" aria-label="${esc(card.title)} · card details" aria-haspopup="dialog" `)
+    .replace('</article>', '</button>');
+}
 function tile(g) {
   return `<article class="game-tile game-${g.id}" style="--tile:${g.color}"><div class="tile-art">${coverArt(g.id)}<span class="tile-stamp">${esc(g.tag)}</span></div><div class="tile-body"><h3>${esc(g.title)}</h3><p>${esc(g.subtitle)}</p><div class="tile-meta"><span>♧ ${g.players[0] === g.players[1] ? g.players[0] : g.players.join("–")} players</span><span>◷ ${g.duration}</span></div><div class="tile-actions">${button("Play game", `data-play="${g.id}"`)}<button class="text-button" data-rules="${g.id}">How to play</button></div></div></article>`;
 }
 function home() {
+  document.body.classList.remove("game-active");
   const saved = readSave();
   main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br>Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Pass & play</span><span>Play online</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></section><div class="ticker" aria-hidden="true"><span>✦ A whole arcade in your pocket</span><b>✦</b><span>Made for playing together</span><b>✦</b><span>Small games. Great company.</span></div><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><div><div class="eyebrow">Pick a capsule</div><h2>Good things come in small games.</h2><p>Nine playable adaptations. One more game to discover.</p></div><span class="badge">English rules · saved progress</span></div><div class="save-import"><button class="text-button" data-import>Import a saved game</button><input type="file" id="save-file" accept="application/json,.json" hidden></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
     .filter(
@@ -455,6 +462,7 @@ function openJoin(code = "") {
   };
 }
 function renderLobby() {
+  document.body.classList.remove("game-active");
   if (!room) return;
   const g = byId[selectedGame],
     host = mode === "host",
@@ -504,11 +512,38 @@ function localPayload() {
     revision,
   };
 }
-function actionMarkup(a, index) {
+function historyMarkup(s) {
+  return `<details class="log"><summary>Table history · ${s.log.length} ${s.log.length === 1 ? "event" : "events"}</summary><ol>${s.log.slice(-20).map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
+}
+function openGameMenu() {
+  const s = mode === "local" ? localPayload().state : snapshot?.state;
+  if (!s) return;
+  const network = mode !== "local";
+  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · progress saves automatically on this device"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${mode === "local" && !covered && !s.winner ? button("Hide my cards", "data-menu-hide", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}${button("About the project", "data-menu-about", "ghost")}</nav>${historyMarkup(s)}</div>`, "Game menu");
+  modalContent.querySelector('[data-menu-rules]').onclick = () => rules(game);
+  modalContent.querySelector('[data-menu-export]')?.addEventListener('click', exportSave);
+  modalContent.querySelector('[data-menu-copy]')?.addEventListener('click', copyInvite);
+  modalContent.querySelector('[data-menu-join]').onclick = () => openJoin();
+  modalContent.querySelector('[data-menu-about]').onclick = about;
+  modalContent.querySelector('[data-menu-leave]').onclick = () => { closeModal(); leave(); };
+  modalContent.querySelector('[data-menu-hide]')?.addEventListener('click', () => {
+    closeModal();
+    covered = true;
+    renderGame();
+  });
+}
+function openDiscard() {
+  const s = mode === "local" ? localPayload().state : snapshot?.state;
+  if (!s) return;
+  const pile = game.table(s, viewer).find(t => t.kind === "discard");
+  if (!pile) return;
+  openModal(`<h2>Discard pile</h2><p class="dialog-sub">Public · ${pile.cards.length} ${pile.cards.length === 1 ? "card" : "cards"}</p><div class="cards-row discard-cards">${pile.cards.length ? pile.cards.map(cardMarkup).join("") : '<p class="empty">No discarded cards yet.</p>'}</div>`, "Discard pile");
+}
+function actionMarkup(a, index, inHand = false) {
   if (a.input)
     return `<form class="input-action" data-input-action="${index}" data-draft-action="${esc(a.id)}"><label for="move-value">${esc(a.input.label)}</label><input id="move-value" name="value" required maxlength="${a.input.maxLength || 80}" placeholder="${esc(a.input.placeholder || "")}">${button(esc(a.label), 'type="submit"', "dark")}</form>`;
   if (a.card)
-    return `<button class="action-card ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"><div class="card-face">${face(a.card)}</div><strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
+    return `<button class="action-card ${inHand ? "playing-card" : ""} ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"><div class="card-face">${face(a.card)}</div>${inHand && a.card.type ? `<span class="card-type">${esc(a.card.type)}</span>` : ""}<strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
   return button(
     esc(a.label),
     `data-action="${index}"`,
@@ -534,13 +569,35 @@ function renderGame() {
     actions = payload.actions,
     network = mode !== "local",
     show = network || !covered || s.winner;
+  document.body.classList.add("game-active");
   const stats = game.describe(s, viewer);
   const tables = show ? game.table(s, viewer) : [];
   const offline = network ? roster.filter((p) => !p.connected) : [];
-  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><div class="play-top"><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · saved on this device"}</p></div></div><div class="play-tools">${show && actions.length && !s.winner ? button("Your move", "data-jump-moves", "small dark mobile-move-jump") : ""}${button("How to play", "data-game-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></div>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div><div class="score-row">${stats.map((x) => `<div class="score"><small>${esc(x.label)}</small><strong>${esc(x.value)}</strong></div>`).join("")}</div>${!network ? `<div class="seat-row"><span>Pass device to:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}${!covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${tables.map((t) => `<section class="board-section"><h3>${esc(t.title)}</h3><div class="cards-row">${t.cards?.length ? t.cards.map(cardMarkup).join("") : '<p class="empty">Nothing here yet.</p>'}</div></section>`).join("")}<section class="actions-area" tabindex="-1" aria-label="Game actions"><h3>${s.winner ? "The game is finished" : actions.length ? "Your move" : "Waiting for the other players"}</h3><div class="actions-row">${actions.length && !disconnected ? actions.map(actionMarkup).join("") : !s.winner ? `<p class="empty">${disconnected ? "Reconnect to continue." : network ? "Your screen updates when another player acts." : "Choose the next player above and pass the device."}</p>` : ""}</div></section></div>`}<details class="log"><summary>Table history · ${s.log.length} ${s.log.length === 1 ? "event" : "events"}</summary><ol>${s.log
-    .slice(-20)
-    .map((x) => `<li>${esc(x)}</li>`)
-    .join("")}</ol></details></section>`;
+  const usedActions = new Set();
+  const hand = tables.find(t => t.kind === "hand");
+  const handCards = hand?.cards.map(card => {
+    const index = disconnected ? -1 : actions.findIndex(a => a.id === card.actionId);
+    if (index < 0) return cardMarkup(card);
+    usedActions.add(index);
+    return actionMarkup(actions[index], index, true);
+  }).join("");
+  const handControls = hand && usedActions.size ? actions.map((a, i) => {
+    if (usedActions.has(i) || a.card) return "";
+    usedActions.add(i);
+    return actionMarkup(a, i);
+  }).join("") : "";
+  const remainingActions = actions.map((a, i) => usedActions.has(i) ? "" : actionMarkup(a, i)).join("");
+  const boardMarkup = tables.map((t, tableIndex) => {
+    const heading = `<h3>${esc(t.title)}${t.kind === "hand" && usedActions.size ? '<span class="hand-hint">Tap a card to choose</span>' : ""}</h3>`;
+    const cards = t.kind === "hand" ? handCards : t.cards?.length
+      ? t.cards.map((card, cardIndex) => t.kind === "player" ? fieldCardMarkup(card, `${tableIndex}:${cardIndex}`) : cardMarkup(card)).join("")
+      : '<p class="empty">Nothing here yet.</p>';
+    return `<section class="board-section${t.kind === "hand" && usedActions.size ? " actions-area hand-area" : ""}" data-section="${esc(t.kind || "table")}"${t.kind === "hand" ? ' tabindex="-1" aria-label="Your hand"' : ""}>${t.kind === "hand" && handControls ? `<div class="hand-heading">${heading}<div class="hand-controls">${handControls}</div></div>` : heading}<div class="cards-row">${cards}</div></section>`;
+  }).join("");
+  const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
+  const countersTag = visualSupplies ? "footer" : "div";
+  const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(x => `<${x.visual === "discard" ? 'button type="button" data-discard' : 'div'} class="score${x.visual ? " supply" : ""}">${supplyArt(x.visual, x.value)}<small>${esc(x.label)}</small><strong>${esc(x.value)}</strong></${x.visual === "discard" ? "button" : "div"}>`).join("")}</${countersTag}>`;
+  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${visualSupplies ? "" : scoresMarkup}${!network ? `<div class="seat-row"><span>Pass device to:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}${!covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${boardMarkup}${!remainingActions && usedActions.size ? "" : `<section class="actions-area" tabindex="-1" aria-label="Game actions"><h3>${s.winner ? "The game is finished" : actions.length ? "Your move" : "Waiting for the other players"}</h3><div class="actions-row">${actions.length && !disconnected ? remainingActions : !s.winner ? `<p class="empty">${disconnected ? "Reconnect to continue." : network ? "Your screen updates when another player acts." : "Choose the next player above and pass the device."}</p>` : ""}</div></section>`}</div>`}${visualSupplies ? scoresMarkup : ""}${historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
   const currentInput = main.querySelector('[data-draft-action] input');
   const draft = currentInput ? preservedDraft(previousDraft, {
@@ -563,10 +620,15 @@ function renderGame() {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
-  main.querySelector('[data-jump-moves]')?.addEventListener('click', () => {
-    const moves = main.querySelector('.actions-area');
-    moves?.scrollIntoView({block: 'start'});
-    moves?.focus({preventScroll: true});
+  main.querySelector('[data-game-home]')?.addEventListener('click', leave);
+  main.querySelector('[data-game-menu]')?.addEventListener('click', openGameMenu);
+  main.querySelector('[data-discard]')?.addEventListener('click', openDiscard);
+  main.querySelectorAll('[data-card-info]').forEach(b => {
+    b.onclick = () => {
+      const [tableIndex, cardIndex] = b.dataset.cardInfo.split(':').map(Number);
+      const card = tables[tableIndex].cards[cardIndex];
+      openModal(`<h2>${esc(card.title)}</h2><div class="card-inspection">${cardMarkup(card)}</div>`, `${card.title} card details`);
+    };
   });
   main.querySelector('[data-rematch]')?.addEventListener('click', () => {
     if (mode === 'local') {

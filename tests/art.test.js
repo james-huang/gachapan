@@ -4,6 +4,20 @@ import {readFile} from 'node:fs/promises';
 import {cards} from '../games/bahamut.js';
 import {foods} from '../games/party.js';
 import {cardArt, coverArt, coverDescriptions} from '../js/art.js';
+import {supplyArt} from '../js/table-supplies.js';
+
+test('table supplies draw one piece per public card or book and show empty piles honestly', () => {
+  for (const kind of ['deck','discard','books']) {
+    for (const count of [0,1,2,6]) {
+      const svg = supplyArt(kind,count);
+      assert.equal((svg.match(/class="supply-piece"/g)||[]).length,count);
+      assert.match(svg,/aria-hidden="true"/);
+      if (!count) assert.match(svg,/stroke-dasharray/);
+    }
+  }
+  assert.equal(supplyArt('unknown',5),'');
+  assert.ok(!supplyArt('deck','<script>').includes('<script>'));
+});
 
 // Catch missed deck entries: artwork must cover the cards actually offered by play.
 test('all Bahamut cards, foods and association objects have distinct original art', () => {

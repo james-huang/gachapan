@@ -441,26 +441,35 @@ export const game = {
   },
   describe(s) {
     return [
-      { label: "Deck", value: s.deckCount ?? s.deck.length },
-      { label: "Discard", value: s.discard.length },
-      { label: "Reserve books", value: s.reserve },
-      { label: "Turn", value: s.turnNumber },
+      { label: "Deck", value: s.deckCount ?? s.deck.length, visual: "deck" },
+      { label: "Discard", value: s.discard.length, visual: "discard" },
+      { label: "Reserve books", value: s.reserve, visual: "books" },
+      { label: "Turn", value: s.turnNumber, visual: "turn" },
     ];
   },
   table(s, p) {
     return [
       ...s.players.map((pl, i) => ({
+        kind: "player",
         title: `${pl.name}${p === i ? " · you" : ""} · ${"♥".repeat(pl.life) || "0 life"} · ${quantity(pl.books, "book")} · ${quantity(pl.handCount ?? pl.hand.length, "card")}`,
         cards: pl.field.map((id) => cards[id]),
       })),
       {
+        kind: "hand",
         title: "Your hand",
-        cards: s.players[p]?.hand.map((id) => cards[id]) || [],
+        cards: s.players[p]?.hand.map((id) => ({
+          ...cards[id],
+          actionId: s.phase === "play" ? `play:${id}`
+            : s.phase === "trim" ? `trim:${id}`
+            : s.phase === "choice" && ["discard", "summon"].includes(s.choice?.kind) ? `choose:${id}`
+            : null,
+        })) || [],
       },
       ...(s.resolving
-        ? [{ title: "Resolving", cards: [cards[s.resolving]] }]
+        ? [{ kind: "resolving", title: "Resolving", cards: [cards[s.resolving]] }]
         : []),
       {
+        kind: "discard",
         title: "Discard pile · public",
         cards: s.discard.map((id) => cards[id]),
       },
