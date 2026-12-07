@@ -10,11 +10,10 @@ function deckReference() {
     <div class="eyebrow">Card reference</div>
     <h3 id="bahamut-deck">The whole deck</h3>
     <p>16 unique cards · one copy of each. Browse every card and its effect.</p>
-    <div class="rules-deck-grid">${Object.values(cards).map(item => `<article class="rules-deck-card">
-      <div class="rules-deck-art">${cardArt('bahamut', item)}</div>
-      <span class="rules-deck-type">${escapeText(item.type)}</span>
-      <h4>${escapeText(item.title)}</h4>
-      <p>${escapeText(item.text)}</p>
+    <div class="rules-deck-grid">${Object.values(cards).map(item => `<article class="hand-card is-focused rules-deck-card ${escapeText(item.type.toLowerCase())}" aria-label="${escapeText(item.type)} card">
+      <div class="hand-card-art">${cardArt('bahamut', item)}</div>
+      <h4><strong>${escapeText(item.title)}</strong></h4>
+      <p class="hand-card-text">${escapeText(item.text)}</p>
     </article>`).join('')}</div>
   </section>`;
 }

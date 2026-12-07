@@ -1,4 +1,6 @@
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const CODE_LENGTH = 4;
+const MAX_CODE_ATTEMPTS = 10;
 const MAX_PLAYERS = 8;
 const MAX_PENDING = 8;
 const CONNECT_MS = 15_000;
@@ -42,7 +44,7 @@ function loadPeer() {
 
 export function normalizeRoomCode(code) {
   const normalized = typeof code === "string" ? code.trim().toUpperCase() : "";
-  return normalized.length === 8 &&
+  return normalized.length === CODE_LENGTH &&
     [...normalized].every((char) => CODE_CHARS.includes(char))
     ? normalized
     : "";
@@ -56,7 +58,7 @@ export function sanitizePlayerName(name) {
 
 function newRoomCode() {
   return Array.from(
-    crypto.getRandomValues(new Uint8Array(8)),
+    crypto.getRandomValues(new Uint8Array(CODE_LENGTH)),
     (byte) => CODE_CHARS[byte % CODE_CHARS.length],
   ).join("");
 }
@@ -204,9 +206,20 @@ export class NetworkRoom extends EventTarget {
   }
 
   async host(name) {
-    const code = newRoomCode();
-    return this.#start(code, async (attempt) => {
-      const peer = await this.#openPeer(attempt, PEER_PREFIX + code);
+    return this.#start("", async (attempt) => {
+      let peer;
+      for (let count = 0; count < MAX_CODE_ATTEMPTS; count += 1) {
+        this.#code = newRoomCode();
+        try {
+          peer = await this.#openPeer(attempt, PEER_PREFIX + this.#code);
+          break;
+        } catch (error) {
+          if (attempt.signal.aborted || error.cause?.type !== "unavailable-id")
+            throw error;
+        }
+      }
+      if (!peer)
+        throw new Error("Could not find an available room code. Try again.");
       if (attempt.signal.aborted) throw new Error("Room connection canceled.");
       this.#index = 0;
       this.#slots = [{ name: sanitizePlayerName(name), index: 0 }];
@@ -219,7 +232,7 @@ export class NetworkRoom extends EventTarget {
 
   async join(code, name) {
     code = normalizeRoomCode(code);
-    if (!code) throw new Error("Enter an eight-character room code.");
+    if (!code) throw new Error("Enter a four-character room code.");
     return this.#start(code, async (attempt) => {
       const token = sessionToken(code);
       const peer = await this.#openPeer(attempt);
@@ -363,20 +376,27 @@ export class NetworkRoom extends EventTarget {
     };
     const peer = id ? new Peer(id, options) : new Peer(options);
     this.#peer = peer;
-    return waitFor(
-      attempt.signal,
-      "The multiplayer signaling service did not respond. Try again.",
-      (succeed, fail) => {
-        const onOpen = () => succeed(peer);
-        const onError = (error) => fail(connectionError(error));
-        peer.on("open", onOpen);
-        peer.on("error", onError);
-        return () => {
-          peer.off("open", onOpen);
-          peer.off("error", onError);
-        };
-      },
-    );
+    try {
+      return await waitFor(
+        attempt.signal,
+        "The multiplayer signaling service did not respond. Try again.",
+        (succeed, fail) => {
+          const onOpen = () => succeed(peer);
+          const onError = (error) =>
+            fail(new Error(connectionError(error).message, { cause: error }));
+          peer.on("open", onOpen);
+          peer.on("error", onError);
+          return () => {
+            peer.off("open", onOpen);
+            peer.off("error", onError);
+          };
+        },
+      );
+    } catch (error) {
+      if (this.#peer === peer) this.#peer = undefined;
+      if (!peer.destroyed) peer.destroy();
+      throw error;
+    }
   }
 
   #watchPeer(peer, attempt) {

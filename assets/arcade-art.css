@@ -26,14 +26,13 @@
 .board-section h3{display:flex;align-items:center;gap:9px;margin-bottom:16px}
 .board-section h3:before{content:'';width:8px;height:8px;border:1px solid #23344366;background:var(--game-accent);border-radius:50%;flex-shrink:0}
 .playing-card{border-color:#233443a6;background:#fffdf8;box-shadow:3px 4px 0 #23344313;padding:10px;gap:9px;border-radius:13px;transition:transform .22s ease,box-shadow .22s ease}
-.playing-card:hover{transform:translateY(-3px) rotate(.5deg);box-shadow:4px 7px 0 #2334431a}
+.playing-card:not(button):hover{transform:translateY(-3px) rotate(.5deg);box-shadow:4px 7px 0 #2334431a}
 .card-face{min-height:110px;position:relative;overflow:hidden;background:linear-gradient(145deg,#f7eecf,#eee6d6);border:1px solid #23344314;border-radius:8px;isolation:isolate}
 .card-face>svg:not(.shape){display:block;width:100%;height:110px;max-width:100%;overflow:visible}
 .action-card .card-face{min-height:100px;background:linear-gradient(145deg,#f7eecf,#eee6d6)}
 .action-card .card-face>svg:not(.shape){height:100px}
 .action-card{border-radius:13px;position:relative;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
-.action-card:hover{transform:translateY(-5px) rotate(-1deg);background:#fffefb;box-shadow:4px 7px 0 #23344322}
-.action-card:active{transform:translateY(1px) scale(.97);box-shadow:1px 2px 0 #23344325}
+.action-card:hover{background:#fffefb}
 .actions-area{border-top:4px solid var(--game-accent);background:linear-gradient(120deg,#dae9ec,#e6eeec);animation:none}
 .shape{height:104px;padding:9px;filter:drop-shadow(0 3px 0 #23344330)}
 .shape rect{fill:#537f93;stroke:#fff7df;stroke-width:1;rx:2}

@@ -28,8 +28,9 @@ class Channel extends EventEmitter {
   }
 }
 
-function harness(t) {
+function harness(t, { openError } = {}) {
   const endpoints = new Map();
+  const peers = [];
   const wires = [];
   let count = 0;
   let tab;
@@ -55,8 +56,14 @@ function harness(t) {
       super();
       this.id = typeof id === "string" ? id : `guest-${++count}`;
       this.connections = new Set();
-      endpoints.set(this.id, this);
-      queueMicrotask(() => this.emit("open", this.id));
+      peers.push(this);
+      const error = openError?.(this) ??
+        (endpoints.has(this.id) ? { type: "unavailable-id" } : null);
+      if (!error) endpoints.set(this.id, this);
+      queueMicrotask(() => {
+        if (error) this.emit("error", error);
+        else this.emit("open", this.id);
+      });
     }
 
     connect(id, options) {
@@ -82,7 +89,8 @@ function harness(t) {
     }
 
     destroy() {
-      endpoints.delete(this.id);
+      this.destroyed = true;
+      if (endpoints.get(this.id) === this) endpoints.delete(this.id);
       for (const connection of this.connections) connection.close();
       this.emit("close");
     }
@@ -98,16 +106,86 @@ function harness(t) {
     const room = makeRoom();
     return room.join(code, name).then(() => room);
   };
-  return { host: makeRoom(), join, wires };
+  return { host: makeRoom(), makeRoom, join, wires, peers, endpoints };
 }
 
 test("normalizes room codes and cleans up player names", () => {
-  assert.equal(normalizeRoomCode(" bgcf2389 "), "BGCF2389");
-  assert.equal(normalizeRoomCode("0O1IABCD"), "");
-  assert.equal(normalizeRoomCode("1234"), "");
+  assert.equal(normalizeRoomCode(" bg23 "), "BG23");
+  assert.equal(normalizeRoomCode("0O1I"), "");
+  assert.equal(normalizeRoomCode("2345"), "2345");
+  assert.equal(normalizeRoomCode("ABCD"), "ABCD");
+  assert.equal(normalizeRoomCode("ABC"), "");
+  assert.equal(normalizeRoomCode("ABCDE"), "");
+  assert.equal(normalizeRoomCode("BGCF2389"), "");
+  assert.equal(normalizeRoomCode("AB-C"), "");
   assert.equal(sanitizePlayerName("  A\nB\u202e "), "AB");
   assert.equal(sanitizePlayerName("\u0000"), "Player");
   assert.equal(sanitizePlayerName("🐈".repeat(40)), "🐈".repeat(24));
+});
+
+test("retries occupied codes without disturbing the existing room", async (t) => {
+  const { host, makeRoom, join, peers, endpoints } = harness(t);
+  let draw = 0;
+  t.mock.method(crypto, "getRandomValues", (bytes) =>
+    bytes.fill([0, 0, 0, 1][draw++] ?? 2),
+  );
+  const original = await host.host("Original");
+  const replacement = makeRoom();
+  const lobbies = [];
+  replacement.addEventListener("lobby", (event) => lobbies.push(event.detail));
+  const created = await replacement.host("New host");
+
+  assert.equal(original.code, "AAAA");
+  assert.equal(created.code, "BBBB");
+  assert.equal(replacement.roomCode, "BBBB");
+  assert.equal(created.isHost, true);
+  assert.deepEqual(lobbies.map(({ code }) => code), ["BBBB"]);
+  assert.deepEqual(peers.map(({ destroyed }) => Boolean(destroyed)),
+    [false, true, true, false]);
+  for (const peer of peers.slice(1, 3)) {
+    assert.equal(peer.listenerCount("error"), 0);
+    assert.equal(peer.listenerCount("open"), 0);
+  }
+  assert.equal(endpoints.get("gachapan-v1-AAAA"), peers[0]);
+  assert.equal((await join(original.code, "Original guest")).roomCode, "AAAA");
+  assert.equal((await join(created.code, "New guest")).roomCode, "BBBB");
+  assert.equal(host.peers[1].name, "Original guest");
+  assert.equal(replacement.peers[1].name, "New guest");
+});
+
+test("stops after ten occupied codes and cleans up failed peers", async (t) => {
+  const { host, peers, endpoints } = harness(t, {
+    openError: () => ({ type: "unavailable-id" }),
+  });
+  await assert.rejects(host.host("Host"), /available room code/);
+  assert.equal(peers.length, 10);
+  assert.ok(peers.every((peer) => peer.destroyed));
+  assert.equal(endpoints.size, 0);
+  assert.equal(host.roomCode, "");
+  assert.equal(host.playerIndex, null);
+});
+
+test("does not retry signaling failures", async (t) => {
+  const { host, peers } = harness(t, {
+    openError: () => ({ type: "network" }),
+  });
+  await assert.rejects(host.host("Host"), /signaling service/);
+  assert.equal(peers.length, 1);
+  assert.equal(peers[0].destroyed, true);
+  assert.equal(host.roomCode, "");
+});
+
+test("closing during a collision cancels retries", async (t) => {
+  const { host, peers } = harness(t, {
+    openError: (peer) => {
+      peer.on("error", () => host.close());
+      return { type: "unavailable-id" };
+    },
+  });
+  await assert.rejects(host.host("Host"), /canceled/);
+  assert.equal(peers.length, 1);
+  assert.equal(peers[0].destroyed, true);
+  assert.equal(host.roomCode, "");
 });
 
 test("assigns stable player indices and sends only the view for each seat", async (t) => {
@@ -199,7 +277,7 @@ test("replacing an active connection preserves the seat and disables the old con
 
 test("enforces capacity and rejects invalid or oversized requests", async (t) => {
   const { host, join } = harness(t);
-  await assert.rejects(join("BCDF2389", "Lost"), /Room not found/);
+  await assert.rejects(join("BC23", "Lost"), /Room not found/);
   const { code } = await host.host("Host");
   const guests = [];
   for (let index = 1; index < 8; index += 1)

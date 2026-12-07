@@ -1,0 +1,29 @@
+/* Shared feedback for buttons, button links, and disclosure controls. */
+:is(button, a.button, a.text-button, summary) {
+  transition: translate 140ms ease, filter 140ms ease, transform 180ms ease,
+    box-shadow 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+/* Individual translate preserves the hand cards' fan rotation and lift. */
+:is(button, a.button, a.text-button, summary):not(.hand-card):is(:hover, :active) {
+  transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a.button, a.text-button, summary):not(:disabled):not([aria-disabled="true"]):hover {
+    translate: 0 -1px;
+    filter: drop-shadow(0 4px 5px #23344326);
+  }
+}
+
+:is(button, a.button, a.text-button, summary):not(:disabled):not([aria-disabled="true"]):active {
+  translate: 0 2px;
+  filter: drop-shadow(0 1px 1px #23344314);
+  transition-duration: 70ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a.button, a.text-button, summary):is(:hover, :active) {
+    translate: none !important;
+  }
+}

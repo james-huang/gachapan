@@ -233,6 +233,10 @@ function next(s) {
   s.phase = s.attacks.length ? "attack" : "play";
   if (!s.attacks.length) draw(s, s.turn, 1);
 }
+function endTurn(s) {
+  if (s.players[s.turn].hand.length > 5) s.phase = "trim";
+  else next(s);
+}
 export const game = {
   id: "bahamut",
   title: "Hungry Bahamut",
@@ -253,7 +257,7 @@ export const game = {
     "While Reflecting Goblin is in play, damage you would take is dealt to your opponent instead. Hungry Bahamut’s attacks ignore this protection.",
     "Reach 0 life and you lose immediately.",
     "An empty draw pile gets refilled with shuffled discarded cards.",
-    "Pass the device when the privacy screen appears. During cancellation and inspection, the player making that choice receives the device.",
+    "Each player uses their own device in an online room. Private hands and inspection choices appear only on the deciding player’s screen.",
   ],
   setup(names) {
     names = namesValid(names, 2, 2);
@@ -336,6 +340,7 @@ export const game = {
         s.resolving = id;
         s.phase = "react";
         log(s, `${me.name} plays ${cards[id].title}.`);
+        if (!opp.books) resolve(s);
         break;
       case "allow":
         resolve(s);
@@ -369,8 +374,7 @@ export const game = {
         if (me.hand.length <= 5) next(s);
         break;
       case "end":
-        if (me.hand.length > 5) s.phase = "trim";
-        else next(s);
+        endTurn(s);
         break;
       case "choose": {
         const kind = s.choice.kind;
@@ -409,6 +413,7 @@ export const game = {
         break;
       }
     }
+    if (!s.winner && s.phase === "play" && s.plays <= 0) endTurn(s);
     return s;
   },
   view(s, p) {
@@ -444,7 +449,7 @@ export const game = {
       { label: "Deck", value: s.deckCount ?? s.deck.length, visual: "deck" },
       { label: "Discard", value: s.discard.length, visual: "discard" },
       { label: "Reserve books", value: s.reserve, visual: "books" },
-      { label: "Turn", value: s.turnNumber, visual: "turn" },
+      { label: "Turn history", value: s.turnNumber, visual: "turn" },
     ];
   },
   table(s, p) {

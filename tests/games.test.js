@@ -92,6 +92,7 @@ test("Bahamut announces a spell before cancellation and only then offers public 
     hand: ["destroy"],
     field: ["baby"],
     opposingField: ["goblin"],
+    deck: ["broom"],
   });
   const original = structuredClone(initial);
   const announced = play(bahamut, initial, 0, "play:destroy");
@@ -114,6 +115,7 @@ test("Bahamut announces a spell before cancellation and only then offers public 
   const canceledForGood = play(bahamut, canceled, 0, "accept");
   assert.deepEqual(canceledForGood.players[1].field, ["goblin"]);
   assert.deepEqual(canceledForGood.discard, ["destroy"]);
+  assert.equal(canceledForGood.turn, 1);
 
   const overturned = play(bahamut, canceled, 0, "counter");
   assert.equal(overturned.reserve, 5);
@@ -135,6 +137,7 @@ test("Bahamut announces a spell before cancellation and only then offers public 
 test("Bahamut uses the remaining deck before recycling discard and excludes the resolving card", () => {
   const initial = duelFixture({
     hand: ["silvercat"],
+    opposingField: ["baby"],
     deck: ["knife"],
     discard: ["baby", "goblin"],
   });
@@ -156,6 +159,8 @@ test("Bahamut uses the remaining deck before recycling discard and excludes the 
   assert.equal(resolved.resolving, null);
   assert.deepEqual(resolved.discard, ["baby", "goblin", "silvercat"]);
   assert.deepEqual(resolved.players[0].hand, ["knife"]);
+  assert.equal(resolved.turn, 1);
+  assert.equal(resolved.phase, "attack");
 });
 
 test("Bahamut offers the acting seat its inspection choices and keeps other decks private", () => {
@@ -169,9 +174,116 @@ test("Bahamut offers the acting seat its inspection choices and keeps other deck
     new Set(["choose:broom", "choose:knife"]),
   );
   const resolved = play(bahamut, choosing, 0, "choose:broom");
-  assert.deepEqual(resolved.deck, ["knife"]);
+  assert.deepEqual(resolved.deck, []);
+  assert.deepEqual(resolved.players[1].hand, ["knife"]);
   assert.deepEqual(resolved.players[0].hand, ["broom"]);
   assert.deepEqual(bahamut.view(resolved, 1).players[0].hand, []);
+});
+
+test("Bahamut ends the turn after the last play resolves and draws for the next player", () => {
+  const initial = duelFixture({ hand: ["knife", "bahamut"], deck: ["broom"] });
+  const announced = play(bahamut, initial, 0, "play:knife");
+  assert.equal(announced.turn, 0);
+  assert.equal(announced.plays, 0);
+  assert.equal(announced.phase, "react");
+
+  const resolved = play(bahamut, announced, 1, "allow");
+  assert.equal(resolved.turn, 1);
+  assert.equal(resolved.turnNumber, 2);
+  assert.equal(resolved.plays, 2);
+  assert.equal(resolved.phase, "play");
+  assert.equal(resolved.players[1].life, 2);
+  assert.deepEqual(resolved.players[1].hand, ["broom"]);
+  assert.deepEqual(actionIds(bahamut, resolved, 0), []);
+});
+
+test("Bahamut skips reactions when the opponent has no books even if the active player does", () => {
+  const initial = duelFixture({ hand: ["knife", "broom"] });
+  initial.players[1].books = 0;
+  initial.plays = 2;
+  const resolved = play(bahamut, initial, 0, "play:knife");
+  assert.equal(resolved.players[1].life, 2);
+  assert.equal(resolved.resolving, null);
+  assert.equal(resolved.turn, 0);
+  assert.equal(resolved.plays, 1);
+  assert.equal(resolved.phase, "play");
+  assert.deepEqual(actionIds(bahamut, resolved, 1), []);
+  assert.deepEqual(actionIds(bahamut, resolved, 0), ["play:broom", "end"]);
+  assert.equal(initial.players[1].life, 4);
+});
+
+test("Bahamut waits for final card targets before automatically starting the next turn's attacks", () => {
+  const initial = duelFixture({ hand: ["summon", "bahamut"], opposingField: ["baby"] });
+  initial.players[1].books = 0;
+  const choosing = play(bahamut, initial, 0, "play:summon");
+  assert.equal(choosing.phase, "choice");
+  assert.equal(choosing.turn, 0);
+  assert.deepEqual(actionIds(bahamut, choosing, 0), ["choose:bahamut"]);
+  const resolved = play(bahamut, choosing, 0, "choose:bahamut");
+  assert.deepEqual(resolved.players[0].field, ["bahamut"]);
+  assert.equal(resolved.turn, 1);
+  assert.equal(resolved.phase, "attack");
+  assert.deepEqual(actionIds(bahamut, resolved, 1), ["attack:baby"]);
+});
+
+test("Bahamut keeps the turn when the last card grants extra plays", () => {
+  for (const id of ["hourglass", "blackcat"]) {
+    const initial = duelFixture({ hand: [id, "knife"], deck: ["baby", "goblin"] });
+    initial.players[1].books = 0;
+    let resolved = play(bahamut, initial, 0, `play:${id}`);
+    if (id === "blackcat") {
+      assert.equal(resolved.phase, "choice");
+      resolved = play(bahamut, resolved, 0, "choose:baby");
+      resolved = play(bahamut, resolved, 0, "choose:goblin");
+    }
+    assert.equal(resolved.turn, 0);
+    assert.equal(resolved.phase, "play");
+    assert.equal(resolved.plays, id === "hourglass" ? 2 : 1);
+    assert.ok(actionIds(bahamut, resolved, 0).includes("play:knife"));
+  }
+});
+
+test("Bahamut trims an oversized hand before automatically ending an exhausted turn", () => {
+  const initial = duelFixture({
+    hand: ["glasses", "baby", "bahamut", "summon", "destroy", "crow", "dart"],
+    deck: ["broom", "knife"],
+  });
+  initial.players[1].books = 0;
+  const choosing = play(bahamut, initial, 0, "play:glasses");
+  const trimming = play(bahamut, choosing, 0, "choose:knife");
+  assert.equal(trimming.turn, 0);
+  assert.equal(trimming.phase, "trim");
+  assert.ok(actionIds(bahamut, trimming, 0).every((id) => id.startsWith("trim:")));
+  const stillTrimming = play(bahamut, trimming, 0, "trim:baby");
+  assert.equal(stillTrimming.phase, "trim");
+  assert.equal(stillTrimming.turn, 0);
+  const next = play(bahamut, stillTrimming, 0, "trim:bahamut");
+  assert.equal(next.players[0].hand.length, 5);
+  assert.equal(next.turn, 1);
+  assert.deepEqual(next.players[1].hand, ["broom"]);
+});
+
+test("Bahamut automatically finishes a last card with no targets", () => {
+  const initial = duelFixture({ hand: ["destroy"], deck: ["broom"] });
+  initial.players[1].books = 0;
+  const resolved = play(bahamut, initial, 0, "play:destroy");
+  assert.equal(resolved.turn, 1);
+  assert.equal(resolved.phase, "play");
+  assert.equal(resolved.choice, null);
+  assert.equal(resolved.resolving, null);
+  assert.deepEqual(resolved.discard, ["destroy"]);
+});
+
+test("Bahamut stops on a winning last play without starting another turn", () => {
+  const initial = duelFixture({ hand: ["knife"], opposingField: ["bahamut"], deck: ["broom"] });
+  initial.players[1].books = 0;
+  initial.players[1].life = 2;
+  const resolved = play(bahamut, initial, 0, "play:knife");
+  assert.equal(resolved.winner, "Ada");
+  assert.equal(resolved.turn, 0);
+  assert.equal(resolved.turnNumber, 1);
+  assert.deepEqual(resolved.deck, ["broom"]);
+  assert.deepEqual(actionIds(bahamut, resolved, 1), []);
 });
 
 test("shape matching accepts translated rotations and reflections without overlap", () => {

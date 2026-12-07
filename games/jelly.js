@@ -35,6 +35,7 @@ function bank(s) {
 }
 export const game = {
   id: "jelly",
+  localPlay: true,
   title: "JELLY! · Drop Rainbow",
   subtitle: "One more card? Push your luck.",
   icon: "🌈",

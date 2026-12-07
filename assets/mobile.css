@@ -251,17 +251,17 @@
   .game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* A quiet game header and a tiny, tactile table tray on phones. */
+/* A quiet game header at every size and a tiny, tactile table tray on phones. */
 .game-active .site-header{display:none}
 .game-active .play-top{flex-direction:row;flex-wrap:nowrap;align-items:center}
 .game-active .play-title{flex:1 1 auto;width:auto;min-width:0}
-.game-active .play-tools{flex:0 1 auto;width:auto;justify-content:flex-end}
+.game-active .play-tools,.game-active .play-title .form-note{display:none}
 .game-home{min-height:44px;flex:none;gap:7px}
 .game-home img{width:32px;height:32px;flex:none}
 .game-home>span{font-size:1.4rem}
 @media (max-width:1099px){.game-home>span{display:none}}
 
-.game-menu-toggle{display:none}
+.game-menu-toggle{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #aebfc0;border-radius:13px;background:linear-gradient(#fffdf8,#f0eee5);box-shadow:0 2px 0 #c4ceca;color:var(--ink);font-size:1.45rem}
 .game-menu .eyebrow{margin-bottom:8px;padding-right:28px}
 .game-menu-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}
 .game-menu-actions .button{min-width:0;min-height:48px;justify-content:flex-start;text-align:left;font-size:.9rem}
@@ -314,8 +314,7 @@ button.playing-card{text-align:left;color:var(--ink);font:inherit}
   .game-active .play-title h1{font-size:1.25rem;line-height:1.2}
   .game-active .game-home{min-width:36px;justify-content:center}
   .game-active .play-emblem{width:42px;height:42px;border-radius:12px;flex:none}
-  .game-active .play-title .form-note,.game-active .play-tools,.game-active .save-mark,.game-active .play-shell>.log{display:none}
-  .game-menu-toggle{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid #aebfc0;border-radius:13px;background:linear-gradient(#fffdf8,#f0eee5);box-shadow:0 2px 0 #c4ceca;color:var(--ink);font-size:1.45rem}
+  .game-active .save-mark,.game-active .play-shell>.log{display:none}
   .game-active .play-status{padding:10px 12px;margin-bottom:10px;border-radius:10px;box-shadow:none}
   .game-active .play-status h2{font-size:.92rem;line-height:1.4}
   .game-active .play-status.has-controls{gap:8px}
@@ -415,8 +414,8 @@ button.player-status-card:focus-visible{outline:3px solid var(--game-accent);out
   .player-turn{font-size:.6rem}
 }
 
-/* Compact faces on the table; the card preview contains the full effect text. */
-.hand-area{--hand-card-width:var(--table-card-width,110px);overflow:hidden}
+/* Keep the scrolling hand compact while showing the focused card's full effect. */
+.hand-area{--hand-card-width:var(--table-card-width,110px);--hand-focus-width:clamp(180px,60vw,220px);overflow:hidden}
 .hand-area .hand-heading{margin-bottom:0}
 .hand-area .hand-heading h3{margin:0;line-height:1.2}
 .hand-area .hand-heading h3:before{display:none}
@@ -425,19 +424,24 @@ button.player-status-card:focus-visible{outline:3px solid var(--game-accent);out
 .hand-scroll{position:relative;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#ae9cbb #e9dfd2;scroll-snap-type:x mandatory;scroll-padding-inline:0;padding:8px 8px 6px;-webkit-overflow-scrolling:touch}
 .hand-track{position:relative;display:flex;flex-wrap:nowrap;align-items:flex-start;width:max-content;min-width:100%;padding:0 var(--hand-edge,4px) 6px;isolation:isolate}
 .hand-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:0 0 var(--hand-card-width);width:var(--hand-card-width);height:var(--compact-card-height,128px);min-height:0;padding:6px 6px 14px;border:1.5px solid #9b9791;border-radius:12px;background:linear-gradient(110deg,#fffef9,#f6f0e6);box-shadow:2px 4px 0 #51473920;text-align:left;color:var(--ink);transform:translateY(var(--fan-lift)) rotate(var(--fan-angle));transform-origin:50% 100%;z-index:var(--card-index);transition:transform .18s ease,box-shadow .18s ease;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;scroll-snap-align:center;overflow:hidden}
-.hand-card:not(:first-child){margin-left:calc(var(--hand-card-width) * -.34)}
+.hand-card:not(:first-child){margin-left:-10px}
+.hand-card.is-focused + .hand-card{margin-left:0}
+.hand-card:not(.is-focused){height:auto;min-height:var(--compact-card-height,128px)}
+.hand-card:not(.is-focused) strong{padding-right:8px}
 .hand-card.spell{border-color:#a28ab7}
 .hand-card.monster{border-color:#b78a6a}
 .hand-card.is-playable{box-shadow:inset 0 3px 0 #ae96bd,2px 4px 0 #51473920}
-.hand-card.is-focused{z-index:40;transform:none;box-shadow:inset 0 3px 0 #ae96bd,3px 5px 0 #51473920}
+.hand-card.is-focused{flex-basis:var(--hand-focus-width);width:var(--hand-focus-width);z-index:40;transform:none;height:auto;min-height:var(--compact-card-height,128px);box-shadow:inset 0 3px 0 #ae96bd,3px 5px 0 #51473920}
 .hand-card strong{display:block;order:1;width:100%;font-family:'Space Grotesk',sans-serif;font-size:var(--table-card-name-size,.78rem);line-height:1.25;overflow-wrap:anywhere}
 .hand-card-art{display:block;order:0;width:100%;height:var(--table-card-art-height,66px);flex:none;overflow:hidden;border-radius:8px;border:1px solid #e6dfd3;background:#fbf7ed}
 .hand-card-art>svg{display:block;width:100%;height:100%;min-height:0;max-width:100%;border-radius:7px}
 .hand-card .card-type{display:none}
 .hand-card-text{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hand-card.is-focused strong{font-size:1rem;flex:none}
+.hand-card.is-focused .hand-card-text{position:static;order:3;flex:none;width:100%;height:auto;margin:0;overflow:visible;clip-path:none;white-space:normal;font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
 .hand-card-ready{position:absolute;left:6px;bottom:2px;font-size:.65rem;color:#8f6da9}
 .hand-card:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
-.hand-area[data-hand-expanded=true] .hand-card{margin-left:0;transform:none;z-index:auto;scroll-snap-align:start}
+.hand-area[data-hand-expanded=true] .hand-card{margin-left:0;transform:none;scroll-snap-align:start}
 .hand-area[data-hand-expanded=true] .hand-track{gap:10px}
 .hand-area[data-hand-expanded=true] .hand-scroll{scroll-snap-type:x proximity}
 dialog:has(.hand-preview){width:min(420px,calc(100% - 24px));padding:26px;scroll-padding-top:15px}
@@ -450,9 +454,6 @@ dialog:has(.hand-preview){width:min(420px,calc(100% - 24px));padding:26px;scroll
 .hand-preview-text{font-size:1rem;line-height:1.55;margin:0 0 16px;color:#52636e}
 .hand-preview-actions{display:flex;flex-direction:column;gap:9px;margin-top:16px}
 .hand-preview-actions .button{min-height:48px;white-space:normal;line-height:1.4}
-@media (hover:hover) and (pointer:fine){
-  .hand-card.is-focused:hover{transform:translateY(-2px);box-shadow:4px 7px 0 #51473925}
-}
 @media (max-width:760px){
   .game-bahamut .hand-area{padding:10px}
   .game-bahamut .hand-heading{gap:6px}
@@ -475,4 +476,25 @@ dialog:has(.hand-preview){width:min(420px,calc(100% - 24px));padding:26px;scroll
   .hand-preview-text{font-size:.9rem;margin-bottom:8px}
   .hand-preview-actions{margin-top:0;gap:6px}
   .hand-preview-actions .button{min-height:44px;font-size:.85rem;padding:8px 10px}
+}
+
+/* Keep each pending choice above the public board at every screen size. */
+.game-active .decision-area{margin:0 0 16px;padding:14px;min-width:0;scroll-margin-top:100px}
+.decision-area>h3{margin:0 0 12px}
+.decision-area .actions-row{align-items:stretch;min-width:0}
+.decision-area .actions-row:has(>.action-card){flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 3px 10px}
+.game-active .decision-area .action-card{display:flex;flex-direction:column;flex:0 0 clamp(180px,60vw,220px);width:auto;max-width:100%;padding:10px;gap:8px;scroll-snap-align:start}
+.game-active .decision-area .action-card .card-face{width:100%;min-height:70px}
+.game-active .decision-area .action-card .card-face>svg{height:82px;min-height:0}
+.decision-area .hand-area{margin:12px 0 0}
+.decision-area .actions-row:empty{display:none}
+.decision-context{margin-bottom:12px}
+.decision-context h4{font-size:.75rem;color:var(--muted);margin-bottom:6px}
+.decision-context .playing-card{display:grid;grid-template-columns:82px minmax(0,1fr);width:100%;gap:5px 12px;padding:10px}
+.decision-context .playing-card .card-face{grid-column:1;grid-row:1 / span 3;min-height:0;align-self:center}
+.decision-context .playing-card .card-face>svg{height:74px;min-height:0}
+.decision-context .playing-card :is(strong,p,.card-type){grid-column:2;margin:0}
+@media(max-width:760px){
+  .game-active .decision-area{padding:12px;margin:0 0 10px;scroll-margin-top:110px}
+  .decision-area .actions-row>.button{flex:1 1 130px}
 }

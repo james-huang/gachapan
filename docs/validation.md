@@ -5,10 +5,18 @@ Validation performed on December 6, 2026.
 ## Automated checks
 
 - `npm run check`: recursively checks the entry point, local assets, module imports/re-exports, stylesheet dependencies, JavaScript syntax, and all nine game exports.
-- `npm test`: **53 passing tests** covering rules, immutable state, privacy, invalid actors, match/decision replay protection, WebRTC transport, dependency checking, artwork, and product regressions.
+- `npm test`: **72 passing tests** covering rules, immutable state, privacy, invalid actors, match/decision replay protection, WebRTC transport, dependency checking, artwork, and product regressions.
 - `npm run build`: produces static `dist/` assets for the project subpath.
 - 136 simulated sessions covered each game's minimum and maximum supported player count, seat-filtered JSON views, legal moves, and resource conservation.
 - 600 generated SPLIT targets across fifty complete twelve-puzzle matches had valid solutions under the production rotation/reflection/placement checker.
+
+## Play mode update
+
+Single-device play is now available only for JELLY! / Drop Rainbow. Browser checks confirmed that all other setup dialogs offer room creation only, while JELLY! offers both One device and Host online. A live Hungry Bahamut room reached the waiting lobby and displayed the updated host exit message.
+
+JELLY! advanced to the next player without a privacy curtain and resumed the same turn after reload. Importing a legacy Bahamut save displayed the online-room guidance without replacing the existing JELLY! save. The resume reader accepted JELLY! and rejected saves for all eight online-only games. Site checks, all 72 tests, and the build passed.
+
+The complete-match and save checks below record earlier validation, before this play mode restriction.
 
 ## Complete Chrome matches
 
@@ -57,4 +65,4 @@ No known blocking defects remain in the tested flows. Human judging remains inte
 
 ## Publication
 
-The GitHub Pages workflow checks, tests, builds, and deploys the same source. The live project is [Gachapan](https://www.growthalytics.com/gachapan/), in the new [james-huang/gachapan repository](https://github.com/james-huang/gachapan). The existing account website, custom-domain file, and DNS are unchanged.
+The GitHub Pages workflow checks, tests, builds, and deploys the same source from [james-huang/gachapan](https://github.com/james-huang/gachapan). The project’s custom domain is [gachapan.com](https://gachapan.com/). See the [publishing instructions](../README.md#publish) for Pages settings, Namecheap DNS records, and live verification commands. Domain configuration alone does not establish that DNS propagation or HTTPS certificate provisioning has completed; verify both after setup.

@@ -150,17 +150,9 @@ nav a {
     transform 0.15s,
     box-shadow 0.15s;
 }
-.button:hover {
-  transform: translateY(-2px);
-  box-shadow: 2px 3px 0 var(--ink);
-}
 .button.primary {
   background: var(--coral);
   box-shadow: 3px 4px 0 var(--ink);
-}
-.button.primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 4px 6px 0 var(--ink);
 }
 .button.dark {
   background: var(--ink);
@@ -568,6 +560,9 @@ dialog::backdrop {
 }
 .modal-close {
   position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
   right: 12px;
   top: 10px;
   border: 0;

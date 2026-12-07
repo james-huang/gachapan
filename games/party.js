@@ -663,7 +663,7 @@ export const poiyone = {
   rules: [
     "One player is the parent. Reveal one more object than there are players. The parent secretly assigns every player, including themselves, to a different object, guided by personality associations.",
     "The other players discuss how the parent assigned everyone. A child submits a complete group guess; the parent gives no hints. Match every name to win together. Otherwise the short game ends in a loss.",
-    "In local play, the parent makes assignments privately, then passes the device to the children. Object illustrations and names here are an original replacement deck.",
+    "The parent makes assignments privately on their own device. Children discuss and submit guesses from theirs. Object illustrations and names here are an original replacement deck.",
   ],
   setup(names) {
     const s = base(names, "poiyone", 2, 6);
