@@ -108,3 +108,15 @@ test('unfinished words survive shared updates without crossing player or match b
  for(const changed of [{viewer:'0'},{match:'round-b'},{game:'bahamut'},{action:'other'}])
   assert.equal(preservedDraft(before,{...same,...changed}),null);
 });
+
+test('card previews only confirm a move still legal for the same table, seat and revision',async()=>{
+ const {previewAction}=await import('../js/interaction.js');
+ const current={game:'bahamut',viewer:0,match:'duel-a',revision:7};
+ const preview={...current,action:'play:knife'};
+ const action={id:'play:knife',label:'Flying Knife'};
+ assert.equal(previewAction(preview,current,[action]),action);
+ assert.equal(previewAction(preview,current,[]),null);
+ for(const changed of [{game:'jelly'},{viewer:1},{match:'duel-b'},{revision:8}])
+  assert.equal(previewAction(preview,{...current,...changed},[action]),null);
+ assert.equal(previewAction(null,current,[action]),null);
+});

@@ -1,5 +1,5 @@
 import {supplyArt} from './table-supplies.js';
-import {preservedDraft} from './interaction.js';
+import {preservedDraft,previewAction} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
 import {namesValid,randomId} from './utils.js';
 import {privacyKey,shouldCover} from './privacy.js';
@@ -32,11 +32,12 @@ let game = null,
   toastTimer;
 let setupDraft = { id: null, names: [] };
 let keyboardNavigation = false;
+let handPreviewReturn = null;
 document.addEventListener('keydown', () => { keyboardNavigation = true; }, true);
 document.addEventListener('pointerdown', () => { keyboardNavigation = false; }, true);
 function focusGameControl() {
   if (modal.open || !keyboardNavigation) return;
-  const target = main.querySelector('[data-reveal], [data-rematch], [data-input-action] input, [data-action]') || main.querySelector('.play-status');
+  const target = main.querySelector('[data-reveal], [data-rematch], [data-input-action] input, [data-hand-card], [data-action]') || main.querySelector('.play-status');
   if (target && !target.matches('button,input')) target.tabIndex = -1;
   target?.focus();
 }
@@ -71,7 +72,9 @@ function openModal(content, label) {
   if (!modal.open) modal.showModal();
 }
 function closeModal() {
+  const privatePreview = modalContent.querySelector('[data-hand-preview]');
   modal.close();
+  if (privatePreview) modalContent.replaceChildren();
 }
 modalContent.addEventListener("submit", () => {
   const notice = modalContent.querySelector(".dialog-notice");
@@ -539,11 +542,68 @@ function openDiscard() {
   if (!pile) return;
   openModal(`<h2>Discard pile</h2><p class="dialog-sub">Public · ${pile.cards.length} ${pile.cards.length === 1 ? "card" : "cards"}</p><div class="cards-row discard-cards">${pile.cards.length ? pile.cards.map(cardMarkup).join("") : '<p class="empty">No discarded cards yet.</p>'}</div>`, "Discard pile");
 }
-function actionMarkup(a, index, inHand = false) {
+function handIdentity() {
+  return {game: game?.id, viewer, match: matchId, revision};
+}
+function visibleHand() {
+  if (!game || (mode === "local" && (!state || (covered && !state.winner)))) return null;
+  const payload = mode === "local" ? localPayload() : snapshot;
+  if (!payload) return null;
+  const hand = game.table(payload.state, viewer).find(t => t.kind === "hand");
+  return hand ? {hand, payload} : null;
+}
+function handCardMarkup(card, index, count, action) {
+  const offset = index - (count - 1) / 2;
+  return `<button type="button" class="hand-card ${esc((card.type || "").toLowerCase())}${action ? " is-playable" : ""}" data-hand-card="${index}" ${action ? `data-hand-action="${esc(action.id)}"` : ""} aria-label="${esc(card.title)} · card ${index + 1} of ${count} · ${action ? "preview and choose" : "preview"}" aria-haspopup="dialog" style="--fan-angle:${Math.max(-7, Math.min(7, offset * 2))}deg;--fan-lift:${Math.min(12, Math.abs(offset) * 3)}px;--card-index:${index}">${card.type ? `<span class="card-type">${esc(card.type)}</span>` : ""}<span class="hand-card-art">${face(card).replace('viewBox="0 0 180 124"', 'viewBox="36 10 110 110"')}</span><strong>${esc(card.title)}</strong>${action ? '<span class="hand-card-ready" aria-hidden="true">✦</span>' : ""}</button>`;
+}
+function openHandPreview(index) {
+  const visible = visibleHand();
+  const card = visible?.hand.cards[index];
+  if (!card) return;
+  const {hand, payload} = visible;
+  const action = disconnected ? null : payload.actions.find(a => a.id === card.actionId);
+  const identity = {...handIdentity(), action: action?.id};
+  handPreviewReturn = {...identity, index};
+  const actionLabel = action?.id.startsWith("play:") ? `Play ${card.title}`
+    : action && payload.state.choice?.kind === "summon" ? `Summon ${card.title}`
+    : action?.label;
+  openModal(`<div class="hand-preview" data-hand-preview><div class="hand-preview-nav">${button("←", `data-hand-previous aria-label="Previous card" ${index ? "" : "disabled"}`, "small ghost")}<span>${index + 1} / ${hand.cards.length}</span>${button("→", `data-hand-next aria-label="Next card" ${index < hand.cards.length - 1 ? "" : "disabled"}`, "small ghost")}</div><h2 tabindex="-1">${esc(card.title)}</h2><div class="hand-preview-art">${face(card)}</div>${card.type ? `<span class="card-type">${esc(card.type)}</span>` : ""}<p class="hand-preview-text">${esc(card.text || "")}</p>${!action ? '<p class="form-note">This card isn’t available for the current decision.</p>' : ""}<div class="hand-preview-actions">${action ? button(esc(actionLabel), "data-hand-confirm", "primary") : ""}${button("Back to hand", "data-hand-back", "ghost")}</div></div>`, `${card.title} · hand preview`);
+  modalContent.querySelector('[data-hand-previous]').onclick = () => openHandPreview(index - 1);
+  modalContent.querySelector('[data-hand-next]').onclick = () => openHandPreview(index + 1);
+  modalContent.querySelector('[data-hand-back]').onclick = closeModal;
+  modalContent.querySelector('[data-hand-confirm]')?.addEventListener('click', () => {
+    const current = visibleHand();
+    const chosen = current && !disconnected ? previewAction(identity, handIdentity(), current.payload.actions) : null;
+    closeModal();
+    if (chosen) move(chosen);
+    else toast('The table changed. Choose a card again.');
+  });
+  modalContent.querySelector('h2').focus({preventScroll: true});
+}
+modal.addEventListener('keydown', e => {
+  if (!modalContent.querySelector('[data-hand-preview]')) return;
+  const direction = e.key === 'ArrowLeft' ? 'previous' : e.key === 'ArrowRight' ? 'next' : null;
+  if (direction) {
+    e.preventDefault();
+    modalContent.querySelector(`[data-hand-${direction}]`)?.click();
+  }
+});
+modal.addEventListener('close', () => {
+  if (!modal.open && modalContent.querySelector('[data-hand-preview]')) modalContent.replaceChildren();
+  const returning = handPreviewReturn;
+  handPreviewReturn = null;
+  const current = handIdentity();
+  if (!returning || returning.game !== current.game || returning.viewer !== current.viewer ||
+      returning.match !== current.match || returning.revision !== current.revision) return;
+  const card = main.querySelector(`[data-hand-card="${returning.index}"]`);
+  card?.focus({preventScroll: true});
+  card?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+});
+function actionMarkup(a, index) {
   if (a.input)
     return `<form class="input-action" data-input-action="${index}" data-draft-action="${esc(a.id)}"><label for="move-value">${esc(a.input.label)}</label><input id="move-value" name="value" required maxlength="${a.input.maxLength || 80}" placeholder="${esc(a.input.placeholder || "")}">${button(esc(a.label), 'type="submit"', "dark")}</form>`;
   if (a.card)
-    return `<button class="action-card ${inHand ? "playing-card" : ""} ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"><div class="card-face">${face(a.card)}</div>${inHand && a.card.type ? `<span class="card-type">${esc(a.card.type)}</span>` : ""}<strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
+    return `<button class="action-card ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"><div class="card-face">${face(a.card)}</div><strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
   return button(
     esc(a.label),
     `data-action="${index}"`,
@@ -552,9 +612,19 @@ function actionMarkup(a, index, inHand = false) {
 }
 function renderGame() {
   if (!game) return;
+  if (modal.open && modalContent.querySelector('[data-hand-preview]')) {
+    handPreviewReturn = null;
+    closeModal();
+  }
   const hadResult = !!main.querySelector('[data-result]');
   const previousTable = captureTable(main);
   const previousShell = main.querySelector('[data-game]');
+  const previousHand = main.querySelector('.hand-scroll');
+  const previousHandLayout = previousHand && previousShell ? {
+    game: previousShell.dataset.game, viewer: previousShell.dataset.viewer,
+    match: previousShell.dataset.match, scroll: previousHand.scrollLeft,
+    expanded: previousHand.closest('[data-section=hand]').dataset.handExpanded,
+  } : null;
   const previousInput = main.querySelector('[data-draft-action] input');
   const focusWasInMain = main.contains(document.activeElement);
   const inputHadFocus = previousInput === document.activeElement;
@@ -575,30 +645,41 @@ function renderGame() {
   const offline = network ? roster.filter((p) => !p.connected) : [];
   const usedActions = new Set();
   const hand = tables.find(t => t.kind === "hand");
-  const handCards = hand?.cards.map(card => {
+  const handCards = hand?.cards.map((card, cardIndex) => {
     const index = disconnected ? -1 : actions.findIndex(a => a.id === card.actionId);
-    if (index < 0) return cardMarkup(card);
-    usedActions.add(index);
-    return actionMarkup(actions[index], index, true);
+    if (index >= 0) usedActions.add(index);
+    return handCardMarkup(card, cardIndex, hand.cards.length, index >= 0 ? actions[index] : null);
   }).join("");
-  const handControls = hand && usedActions.size ? actions.map((a, i) => {
+  const handControls = hand && (usedActions.size || actions.some(a => a.id === "end")) ? actions.map((a, i) => {
     if (usedActions.has(i) || a.card) return "";
     usedActions.add(i);
     return actionMarkup(a, i);
   }).join("") : "";
   const remainingActions = actions.map((a, i) => usedActions.has(i) ? "" : actionMarkup(a, i)).join("");
   const boardMarkup = tables.map((t, tableIndex) => {
-    const heading = `<h3>${esc(t.title)}${t.kind === "hand" && usedActions.size ? '<span class="hand-hint">Tap a card to choose</span>' : ""}</h3>`;
+    const heading = `<h3>${esc(t.title)}${t.kind === "hand" ? `<span class="hand-hint">${t.cards.length} ${t.cards.length === 1 ? "card" : "cards"}</span>` : ""}</h3>`;
     const cards = t.kind === "hand" ? handCards : t.cards?.length
       ? t.cards.map((card, cardIndex) => t.kind === "player" ? fieldCardMarkup(card, `${tableIndex}:${cardIndex}`) : cardMarkup(card)).join("")
       : '<p class="empty">Nothing here yet.</p>';
-    return `<section class="board-section${t.kind === "hand" && usedActions.size ? " actions-area hand-area" : ""}" data-section="${esc(t.kind || "table")}"${t.kind === "hand" ? ' tabindex="-1" aria-label="Your hand"' : ""}>${t.kind === "hand" && handControls ? `<div class="hand-heading">${heading}<div class="hand-controls">${handControls}</div></div>` : heading}<div class="cards-row">${cards}</div></section>`;
+    if (t.kind === "hand") return `<section class="board-section hand-area${usedActions.size ? " actions-area" : ""}" data-section="hand" data-hand-expanded="false" tabindex="-1" aria-label="Your hand"><div class="hand-heading">${heading}<div class="hand-controls">${button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost")}${handControls}</div></div><div class="hand-scroll" id="hand-cards" role="region" aria-label="Hand cards · scroll sideways" tabindex="0"><div class="hand-track">${cards || '<p class="empty">Your hand is empty.</p>'}</div></div><p class="hand-instructions">Tap a card to read it · swipe to browse</p></section>`;
+    return `<section class="board-section" data-section="${esc(t.kind || "table")}">${heading}<div class="cards-row">${cards}</div></section>`;
   }).join("");
   const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
   const countersTag = visualSupplies ? "footer" : "div";
   const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(x => `<${x.visual === "discard" ? 'button type="button" data-discard' : 'div'} class="score${x.visual ? " supply" : ""}">${supplyArt(x.visual, x.value)}<small>${esc(x.label)}</small><strong>${esc(x.value)}</strong></${x.visual === "discard" ? "button" : "div"}>`).join("")}</${countersTag}>`;
   main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "Pass & play · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${!network || mode === "host" ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${visualSupplies ? "" : scoresMarkup}${!network ? `<div class="seat-row"><span>Pass device to:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}${!covered ? button("Hide my cards", "data-hide", "small ghost") : ""}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${boardMarkup}${!remainingActions && usedActions.size ? "" : `<section class="actions-area" tabindex="-1" aria-label="Game actions"><h3>${s.winner ? "The game is finished" : actions.length ? "Your move" : "Waiting for the other players"}</h3><div class="actions-row">${actions.length && !disconnected ? remainingActions : !s.winner ? `<p class="empty">${disconnected ? "Reconnect to continue." : network ? "Your screen updates when another player acts." : "Choose the next player above and pass the device."}</p>` : ""}</div></section>`}</div>`}${visualSupplies ? scoresMarkup : ""}${historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
+  const currentHand = main.querySelector('.hand-scroll');
+  if (currentHand && previousHandLayout && previousHandLayout.game === game.id &&
+      previousHandLayout.viewer === String(viewer) && previousHandLayout.match === matchId) {
+    const section = currentHand.closest('[data-section=hand]');
+    const expanded = previousHandLayout.expanded === 'true';
+    section.dataset.handExpanded = String(expanded);
+    const toggle = section.querySelector('[data-hand-spread]');
+    toggle.setAttribute('aria-pressed', String(expanded));
+    toggle.textContent = expanded ? 'Fan' : 'Spread';
+    currentHand.scrollLeft = previousHandLayout.scroll;
+  }
   const currentInput = main.querySelector('[data-draft-action] input');
   const draft = currentInput ? preservedDraft(previousDraft, {
     game: game.id, viewer: String(viewer), match: matchId,
@@ -620,6 +701,28 @@ function renderGame() {
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
   }
+  main.querySelectorAll('[data-hand-card]').forEach(b => {
+    b.onclick = () => openHandPreview(Number(b.dataset.handCard));
+  });
+  main.querySelector('[data-hand-spread]')?.addEventListener('click', e => {
+    const section = e.currentTarget.closest('[data-section=hand]');
+    const expanded = section.dataset.handExpanded !== 'true';
+    section.dataset.handExpanded = String(expanded);
+    e.currentTarget.setAttribute('aria-pressed', String(expanded));
+    e.currentTarget.textContent = expanded ? 'Fan' : 'Spread';
+    section.querySelector('.hand-scroll').scrollLeft = 0;
+  });
+  main.querySelector('.hand-scroll')?.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+    const cards = [...main.querySelectorAll('[data-hand-card]')];
+    if (!cards.length) return;
+    const index = cards.indexOf(document.activeElement);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? cards.length - 1
+      : Math.max(0, Math.min(cards.length - 1, index + (e.key === 'ArrowRight' ? 1 : -1)));
+    e.preventDefault();
+    cards[next].focus({preventScroll: true});
+    cards[next].scrollIntoView({block: 'nearest', inline: 'nearest'});
+  });
   main.querySelector('[data-game-home]')?.addEventListener('click', leave);
   main.querySelector('[data-game-menu]')?.addEventListener('click', openGameMenu);
   main.querySelector('[data-discard]')?.addEventListener('click', openDiscard);
