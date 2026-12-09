@@ -6,3 +6,8 @@ output/
 .env
 .env.*
 *.log
+.wrangler/
+.dev.vars
+.dev.vars.*
+playwright-report/
+test-results/

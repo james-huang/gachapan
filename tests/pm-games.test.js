@@ -49,6 +49,7 @@ test("Word Hive highlights the matched stacks while the other seats judge a word
 
 test("a missed association produces a neutral result with both choices in the reveal", () => {
   const initial = poiyone.setup(seats.slice(0, 3));
+  initial.parent = 0;
   const assigned = [2, 1, 0].reduce(
     (state, index) => poiyone.reduce(state, { id: `assign:${index}` }, 0),
     initial,

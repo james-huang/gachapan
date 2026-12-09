@@ -18,4 +18,6 @@ Each guest snapshot contains the game ID, seat, revision, filtered state, and th
 
 ## Verification
 
+Local bot seats use separate policies in `js/bots/` and the router in `js/bots.js`. They receive the same filtered view and legal actions as a human seat and commit through the existing reducer. Bot assignments and pause settings live in optional save metadata, outside engine state and online rooms. See [Local JavaScript bots](bots.md) for strategies, public performance cues, and human judgment limits.
+
 Run `npm run check` to verify local assets linked from the site entry page, JavaScript syntax, and the importable game and transport interfaces. Run `npm test` to exercise game rules and room behavior, including action attribution, view isolation, capacity, reconnects, and rate limits. A live WebRTC check can use two independent browser sessions on the development server. Some games require a separate voice or video call for remote performances and discussion.

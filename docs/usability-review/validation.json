@@ -1,0 +1,291 @@
+{
+  "date": "2026-12-09",
+  "timezone": "America/Los_Angeles",
+  "baseline": "50c5c00",
+  "method": "Design review and automated interface playtesting; no recruited participants.",
+  "node": {
+    "command": "npm run check && npm test",
+    "passed": 172,
+    "failed": 0
+  },
+  "browser_matrix": {
+    "command": "npm run test:mobile",
+    "passed": 150,
+    "skipped": 81,
+    "failed": 0,
+    "engines": [
+      "WebKit",
+      "Chromium"
+    ],
+    "viewports": [
+      [
+        320,
+        568
+      ],
+      [
+        360,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        412,
+        915
+      ],
+      [
+        667,
+        375
+      ],
+      [
+        768,
+        1024
+      ]
+    ],
+    "all_game_layout_flows": 108
+  },
+  "focused_usability": {
+    "command": "playwright test e2e/usability.spec.js on WebKit and Chromium 390x844",
+    "passed": 18,
+    "failed": 0,
+    "includes": "Simulated visualViewport resize/pan verifies first and last name fields stay above the pinned Start button."
+  },
+  "cross_platform": {
+    "command": "npm run test:cross-platform",
+    "host": "iOS",
+    "guests": [
+      "Android",
+      "Chromium"
+    ],
+    "games": 9,
+    "synchronized_moves": 294,
+    "all_results_and_rematches": true,
+    "runtime_errors": []
+  },
+  "native_ios": {
+    "command": "npm run test:ios",
+    "device": "iPhone 17 Pro Simulator",
+    "runtime": "26.5",
+    "games": 9,
+    "passed": true,
+    "runtime_errors": [],
+    "final_usability": {
+      "platform": "iOS native",
+      "passed": true,
+      "setup": {
+        "top": 671.171875,
+        "bottom": 720.828125,
+        "viewport": 874
+      },
+      "explicitLeave": true,
+      "keepPlaying": true,
+      "saveFailureWarning": true,
+      "roomCode": "9C5L",
+      "shareSheetRequested": true,
+      "shareCancellation": true,
+      "setupKeyboard": [
+        {
+          "viewport": 471,
+          "offset": 29,
+          "input": {
+            "top": 283,
+            "bottom": 331
+          },
+          "dialog": {
+            "top": 74,
+            "bottom": 425
+          },
+          "close": {
+            "top": 100,
+            "bottom": 144
+          },
+          "start": {
+            "top": 342.34375,
+            "bottom": 423
+          }
+        },
+        {
+          "viewport": 471,
+          "offset": 29,
+          "input": {
+            "top": 283,
+            "bottom": 331
+          },
+          "dialog": {
+            "top": 74,
+            "bottom": 425
+          },
+          "close": {
+            "top": 100,
+            "bottom": 144
+          },
+          "start": {
+            "top": 342.34375,
+            "bottom": 423
+          }
+        }
+      ]
+    }
+  },
+  "native_android": {
+    "command": "npm run test:android",
+    "device": "Gachapan_API_36 emulator",
+    "games": 9,
+    "portrait_and_landscape": true,
+    "passed": true,
+    "runtime_errors": [],
+    "final_usability": {
+      "platform": "Android native",
+      "startedAt": "2026-12-09T08:35:57.861Z",
+      "passed": true,
+      "errors": [],
+      "finalRuntimeSource": true,
+      "finalRuntimeCSS": true,
+      "setupFits": true,
+      "honestSaveWarning": true,
+      "keepPlayingRetainsTable": true,
+      "nativeExportContainsCurrentTable": true,
+      "explicitLeave": true,
+      "originalStorageRestored": true,
+      "finishedAt": "2026-12-09T08:36:02.868Z"
+    },
+    "bots": {
+      "passed": true,
+      "layouts": [
+        {
+          "orientation": "portrait",
+          "resources": {
+            "left": 14,
+            "right": 70,
+            "top": 116.89286041259766,
+            "bottom": 244.48809814453125
+          },
+          "players": {
+            "left": 76,
+            "right": 398.19049072265625,
+            "top": 116.89286041259766,
+            "bottom": 237.65476989746094
+          },
+          "piles": {
+            "left": 14,
+            "right": 70,
+            "top": 591.1309814453125,
+            "bottom": 708.6547927856445
+          },
+          "hand": {
+            "left": 76,
+            "right": 398.19049072265625,
+            "top": 591.1309814453125,
+            "bottom": 827.2381286621094
+          },
+          "statusHeight": 42.89285659790039,
+          "overflow": 0
+        },
+        {
+          "orientation": "landscape",
+          "resources": {
+            "left": 40,
+            "right": 96,
+            "top": 60,
+            "bottom": 187.5952377319336
+          },
+          "players": {
+            "left": 108,
+            "right": 823.2380981445312,
+            "top": 60,
+            "bottom": 148.52381134033203
+          },
+          "piles": {
+            "left": 40,
+            "right": 96,
+            "top": 356.3571472167969,
+            "bottom": 473.8809585571289
+          },
+          "hand": {
+            "left": 108,
+            "right": 823.2380981445312,
+            "top": 356.3571472167969,
+            "bottom": 596.4642944335938
+          },
+          "statusHeight": 44,
+          "overflow": 0
+        }
+      ],
+      "errors": [],
+      "menuPauseAndResume": true,
+      "backgroundAndColdResume": true,
+      "historyAndDiscard": true
+    },
+    "keyboard": {
+      "platform": "Android native",
+      "startedAt": "2026-12-09T08:40:36.743Z",
+      "passed": true,
+      "fields": [
+        {
+          "name": "first",
+          "field": {
+            "top": 321.19049072265625,
+            "bottom": 369.19049072265625,
+            "left": 40.904762268066406,
+            "right": 235.0714340209961
+          },
+          "footer": {
+            "top": 432.69049072265625,
+            "bottom": 513.3333511352539,
+            "left": 40.904762268066406,
+            "right": 371.2857131958008
+          },
+          "viewport": {
+            "top": 0,
+            "bottom": 527.2380981445312,
+            "height": 527.2380981445312
+          },
+          "focused": true,
+          "keyboardOpen": false
+        },
+        {
+          "name": "last",
+          "field": {
+            "top": 314.6190490722656,
+            "bottom": 362.6190490722656,
+            "left": 40.904762268066406,
+            "right": 235.0714340209961
+          },
+          "footer": {
+            "top": 426.6190490722656,
+            "bottom": 507.2619094848633,
+            "left": 40.904762268066406,
+            "right": 371.2857131958008
+          },
+          "viewport": {
+            "top": 0,
+            "bottom": 527.2380981445312,
+            "height": 527.2380981445312
+          },
+          "focused": true,
+          "keyboardOpen": false
+        }
+      ],
+      "errors": [],
+      "finalViewportSource": true,
+      "originalStorageRestored": true,
+      "finishedAt": "2026-12-09T08:40:40.251Z"
+    }
+  },
+  "release": {
+    "web": "Deployment pending verification",
+    "ios": "Unsigned Simulator app; no App Store submission",
+    "android": "Debug APK; no Play Store submission"
+  },
+  "artifacts": {
+    "Gachapan-debug.apk": {
+      "bytes": 13376284,
+      "sha256": "95e495a14d9b67f7a2126badf62bcb11dfcf4a0b6c981b44f04c4935409186b6"
+    },
+    "Gachapan-simulator.zip": {
+      "bytes": 10781266,
+      "sha256": "e3acb55a128421049874010eeec835f0e096eee24e65dc610a75c87b05598359"
+    }
+  }
+}

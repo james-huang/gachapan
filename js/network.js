@@ -1,3 +1,5 @@
+import { loadIceServers } from "./ice-servers.js";
+
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_LENGTH = 4;
 const MAX_CODE_ATTEMPTS = 10;
@@ -65,20 +67,22 @@ function newRoomCode() {
 
 function sessionToken(code) {
   const key = `gachapan.room.${code}`;
+  // A native app has one table window, but the OS may destroy its WebView.
+  // Persist its seat credential across process restarts. Browser tabs keep
+  // separate credentials so two tabs can still take different seats.
+  const native = Boolean(globalThis.Capacitor?.isNativePlatform?.());
+  const storages = native ? ["localStorage", "sessionStorage"] : ["sessionStorage"];
   let token;
-  try {
-    token = globalThis.sessionStorage?.getItem(key);
-  } catch {
-    // Storage can be disabled in the browser.
+  for (const storage of storages) {
+    try { token = globalThis[storage]?.getItem(key); } catch {}
+    if (TOKEN_PATTERN.test(token ?? "")) break;
   }
-  if (TOKEN_PATTERN.test(token ?? "")) return token;
-  token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
-  try {
-    globalThis.sessionStorage?.setItem(key, token);
-  } catch {
-    // The current connection works without persistence.
+  if (!TOKEN_PATTERN.test(token ?? ""))
+    token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+  for (const storage of storages) {
+    try { globalThis[storage]?.setItem(key, token); } catch {}
   }
   return token;
 }
@@ -187,9 +191,14 @@ export class NetworkRoom extends EventTarget {
   #code = "";
   #locked = false;
 
-  constructor({ getPeer = loadPeer } = {}) {
+  constructor({
+    getPeer = loadPeer, getIceServers = loadIceServers,
+    iceTransportPolicy = new URLSearchParams(globalThis.location?.search ?? "").get("relay") === "1" ? "relay" : "all",
+  } = {}) {
     super();
     this.getPeer = getPeer;
+    this.getIceServers = getIceServers;
+    this.iceTransportPolicy = iceTransportPolicy;
   }
 
   get isHost() {
@@ -327,15 +336,16 @@ export class NetworkRoom extends EventTarget {
     return true;
   }
 
-  broadcast(viewFactory) {
+  broadcast(viewFactory, playerIndex = null) {
     if (!this.isHost) return;
-    const localView = viewFactory(0);
     for (const slot of this.#slots.slice(1)) {
+      if (playerIndex !== null && slot.index !== playerIndex) continue;
       if (!slot.connection?.open) continue;
       const payload = viewFactory(slot.index);
       slot.connection.send(encodePacket({ type: "state", payload }));
     }
-    this.#emit("state", localView);
+    if (playerIndex === null || playerIndex === 0)
+      this.#emit("state", viewFactory(0));
   }
 
   close() {
@@ -369,10 +379,21 @@ export class NetworkRoom extends EventTarget {
   }
 
   async #openPeer(attempt, id) {
-    const Peer = await this.getPeer();
+    const [Peer, iceServers] = await Promise.all([
+      this.getPeer(),
+      attempt.iceServers ??= this.getIceServers({
+        signal: attempt.signal,
+        onWarning: message => {
+          if (this.#attempt === attempt) this.#emit("error", message);
+        },
+      }),
+    ]);
     if (attempt.signal.aborted) throw new Error("Room connection canceled.");
+    if (this.iceTransportPolicy === "relay" && !iceServers.some(server =>
+      (Array.isArray(server.urls) ? server.urls : [server.urls]).some(url => /^turns?:/.test(url))))
+      throw new Error("Relay testing requires a configured, available TURN service.");
     const options = {
-      config: { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] },
+      config: { iceServers, iceTransportPolicy: this.iceTransportPolicy },
     };
     const peer = id ? new Peer(id, options) : new Peer(options);
     this.#peer = peer;

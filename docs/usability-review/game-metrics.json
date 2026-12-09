@@ -1,0 +1,64 @@
+{
+  "before-pakumogu-prompt": {
+    "height": 879,
+    "cards": 1,
+    "actions": 0,
+    "overflow": 0
+  },
+  "after-split": {
+    "height": 1443,
+    "cards": 2,
+    "actions": 7,
+    "overflow": 0
+  },
+  "after-jelly": {
+    "height": 1149,
+    "cards": 2,
+    "actions": 1,
+    "overflow": 0
+  },
+  "after-rhyme": {
+    "height": 1442,
+    "cards": 0,
+    "actions": 9,
+    "overflow": 0
+  },
+  "after-pakumogu": {
+    "height": 2051,
+    "cards": 0,
+    "actions": 18,
+    "overflow": 0
+  },
+  "after-pakumogu-prompt": {
+    "height": 884,
+    "cards": 1,
+    "actions": 0,
+    "overflow": 0,
+    "promptY": 218.984375,
+    "readyY": 504.921875
+  },
+  "before-split": {
+    "height": 2144,
+    "cards": 9,
+    "actions": 7,
+    "overflow": 0
+  },
+  "before-jelly": {
+    "height": 1278,
+    "cards": 3,
+    "actions": 1,
+    "overflow": 0
+  },
+  "before-rhyme": {
+    "height": 2390,
+    "cards": 9,
+    "actions": 9,
+    "overflow": 0
+  },
+  "before-pakumogu": {
+    "height": 3394,
+    "cards": 18,
+    "actions": 18,
+    "overflow": 0
+  }
+}

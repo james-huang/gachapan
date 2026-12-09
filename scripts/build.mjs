@@ -16,6 +16,15 @@ for (const file of [
 ])
   await cp(new URL(file, root), new URL(file, out), { recursive: true });
 
+// Only a public Worker URL is injected. Secrets never enter the static build.
+if (process.env.GACHAPAN_TURN_URL) {
+  const endpoint = new URL(process.env.GACHAPAN_TURN_URL);
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password || endpoint.search || endpoint.hash)
+    throw new Error("GACHAPAN_TURN_URL must be an HTTPS credential endpoint without secrets or query parameters.");
+  await writeFile(new URL("js/network-config.js", out),
+    `export const TURN_CREDENTIALS_URL = ${JSON.stringify(endpoint.href)};\n`);
+}
+
 // Version the entire module graph together so a new entry point cannot reuse
 // a cached dependency from an older deployment on GitHub Pages.
 async function sources(directory, prefix = "") {

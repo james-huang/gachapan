@@ -1,6 +1,6 @@
 # Hungry Bahamut
 
-English table reference for はらぺこバハムート, the Japanese two-player card game by Shun & AYA (Studio GG). A game takes about ten minutes.
+English table reference for はらぺこバハムート, the Japanese two-player card game by Shun & AYA (Studio GG). A game takes about ten minutes. The arcade also includes the unofficial 3–4 player variant documented below.
 
 ## Setup and turns
 
@@ -46,3 +46,17 @@ All 16 cards are listed in the order shown in the photo, from left to right with
 - If Black Cat’s Tail or Silver Cat’s Tail needs more cards than remain in the deck, draw the available cards, shuffle the discard pile, and finish drawing. The Cat’s Tail stays out of that shuffle because it is still resolving.
 
 The publisher confirms these rulings in the [Japanese rules Q&A](https://jelly2games.com/harapeko).
+
+## Arcade multiplayer variant (3–4 players)
+
+These are house rules for the arcade, not publisher rules. The card table above records the original two-player effects.
+
+- Use 32 cards: two copies of every card. Deal five per player, leaving 17 cards for three players or 12 for four. Keep that deck after eliminations. Four life, two Books per player, and two reserve Books remain unchanged.
+- Turns proceed clockwise, skipping eliminated players. Preserve the first player’s reduced opening, the two-play limit before bonuses, and the five-card hand limit. Turns advance automatically after the final play and any required choices/discards resolve.
+- Each Baby Bahamut attacks every living opponent for one damage; each Hungry Bahamut attacks every living opponent for four. Resolve each creature’s attack simultaneously against all opponents, then resolve eliminations. The controller chooses creature order, and each copy attacks separately. Newly summoned creatures wait until their controller’s next turn.
+- After a card is announced, every living opponent with a Book submits a private cancel/pass vote. Votes cannot be changed. Books are not spent until everyone has voted. If anyone volunteers to cancel, randomly choose one volunteer to spend one Book. Reveal only the selected payer; all other choices stay private. The caster may accept or spend two Books to overturn the cancellation, ending the exchange. There is no second vote for that card. Targets are selected afterward. Skip voting when nobody can cancel. The same flow works for two players with one eligible opponent.
+- Reflecting Goblin redirects damage back to its source exactly once. Reflected damage cannot reflect again, and multiple Goblins on one battlefield do not multiply damage. Several opponents can each reflect their own share of a Baby attack back to its controller. Hungry Bahamut bypasses every Goblin.
+- Switcheroo globally exchanges every Baby and adult Bahamut across all hands, battlefields, the deck, and discard. Shuffle if a dragon was in the deck.
+- Flying Knife deals two damage to one chosen opponent. Demon’s Blow Dart privately inspects one chosen opponent’s entire hand and discards one card. Inspiration Crystal targets one opponent and takes one copy of the named card. Farewell removes one creature from any living player’s battlefield. All other cards retain their original effects, moving one copy per selection.
+- After each damage event resolves completely, eliminate every player at zero life together. Discard their hands and creatures and return their Books to the reserve. If reflection eliminates the active player, their remaining attacks and turn end. Last survivor wins; no survivors means a draw.
+- Only the caster sees a Blow Dart inspection. Other hands, deck order, and other players’ cancellation choices stay private. Vote participation may be visible, but choices are never revealed except for the randomly selected cancellation.
