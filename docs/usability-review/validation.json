@@ -274,7 +274,23 @@
     }
   },
   "release": {
-    "web": "Deployment pending verification",
+    "web": {
+      "status": "deployed and verified",
+      "runtime_merge": "1c694b297b7b049c3852faeac47a298e3717dee0",
+      "pull_request": "https://github.com/james-huang/gachapan/pull/1",
+      "workflow": "https://github.com/james-huang/gachapan/actions/runs/48263328513",
+      "production_check": {
+        "url": "https://gachapan.com/",
+        "report": "https://gachapan.com/docs/usability-review/",
+        "verifiedAt": "2026-12-09T08:43:35.957Z",
+        "games": 9,
+        "setupStartVisible": true,
+        "splitSelectedShape": true,
+        "reportImages": 20,
+        "errors": [],
+        "passed": true
+      }
+    },
     "ios": "Unsigned Simulator app; no App Store submission",
     "android": "Debug APK; no Play Store submission"
   },

@@ -20,7 +20,7 @@
       <h1 id="report-title">Less searching.<br><span>More playing.</span></h1>
       <p class="lede">A usability pass across the shared web, iOS, and Android arcade: clearer turns, shorter setup, fewer repeated cards, and better context before a player commits.</p>
       <div class="platforms" aria-label="Platforms covered"><span class="pill">Web</span><span class="pill">iOS</span><span class="pill">Android</span><span class="pill">9 playable games</span></div>
-      <div class="status-banner"><span class="status-dot" aria-hidden="true"></span><div><strong id="delivery-summary" data-status="delivery">Usability changes verified; publishing next</strong><p id="delivery-detail">All nine games passed local and cross-platform playthroughs. Web, native integration, save recovery, and keyboard checks are complete. Production deployment verification follows the source landing.</p></div></div>
+      <div class="status-banner"><span class="status-dot" aria-hidden="true"></span><div><strong id="delivery-summary" data-status="delivery">Web is live; native builds verified</strong><p id="delivery-detail">The release is merged and deployed at gachapan.com. The live site and all 20 report images were checked after deployment. iOS Simulator and Android debug builds are ready in the checkout; store submission still requires release signing and accounts.</p></div></div>
       <nav class="quick-nav" aria-label="Report contents"><a href="#recommendations">Changes</a><a href="#screenshots">Before &amp; after</a><a href="#validation">Validation</a><a href="#release">Delivery</a><a href="#limitations">Limits &amp; next steps</a></nav>
     </section>
 
@@ -113,8 +113,8 @@
     <section id="release" class="section" aria-labelledby="release-title">
       <div class="section-title"><h2 id="release-title">Delivery status</h2><span class="section-number">04 / Release</span></div>
       <div class="release"><dl>
-        <dt>Source</dt><dd id="release-source" data-status="source">Implemented in the isolated usability-review checkout. Final landed commit pending verification.</dd>
-        <dt>Web deployment</dt><dd id="release-web" data-status="web">Pending deployment verification. <a href="https://gachapan.com/">Open the arcade</a>.</dd>
+        <dt>Source</dt><dd id="release-source" data-status="source">Landed on <code>main</code> through <a href="https://github.com/james-huang/gachapan/pull/1">pull request #1</a>. Runtime changes are recorded in <a href="https://github.com/james-huang/gachapan/commit/1c694b297b7b049c3852faeac47a298e3717dee0">merge 1c694b2</a>. The original checkout’s pre-existing uncommitted work was preserved.</dd>
+        <dt>Web deployment</dt><dd id="release-web" data-status="web"><a href="https://gachapan.com/">Live at gachapan.com</a>. <a href="https://github.com/james-huang/gachapan/actions/runs/48263328513">GitHub Pages build and deployment passed</a>. A fresh production browser confirmed compact setup, selected-piece context, all nine games and this report at 12:43 a.m. Pacific on December 9, 2026.</dd>
         <dt>iOS build</dt><dd id="release-ios" data-status="ios">Built and verified on iPhone 17 Pro Simulator (iOS 26.5). The unsigned Simulator archive is <code>output/native/Gachapan-simulator.zip</code>; an App Store submission was not performed.</dd>
         <dt>Android build</dt><dd id="release-android" data-status="android">Built with Android lint passing, installed and verified on the API 36 emulator. The installable debug APK is <code>output/native/Gachapan-debug.apk</code>; a Play Store submission was not performed.</dd>
         <dt>Report</dt><dd>This HTML page and original PNGs are stored with the source in <code>docs/usability-review/</code>.</dd>
