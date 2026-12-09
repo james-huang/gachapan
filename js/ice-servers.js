@@ -2,6 +2,10 @@ import { TURN_CREDENTIALS_URL } from "./network-config.js";
 
 const DIRECT_SERVERS = [{ urls: "stun:stun.l.google.com:19302" }];
 
+function checkAborted(signal) {
+  if (signal?.aborted) throw signal.reason ?? new DOMException("Room connection canceled.", "AbortError");
+}
+
 // Copy only the fields WebRTC needs; reject malformed or oversized responses.
 export function parseIceServers(servers) {
   if (!Array.isArray(servers) || !servers.length || servers.length > 8)
@@ -30,8 +34,15 @@ export async function loadIceServers({
   signal, endpoint = TURN_CREDENTIALS_URL, fetcher = globalThis.fetch,
   onWarning = () => {}, timeoutMs = 5000,
 } = {}) {
-  signal?.throwIfAborted();
+  checkAborted(signal);
   if (!endpoint) return structuredClone(DIRECT_SERVERS);
+  // AbortSignal.any, timeout, and throwIfAborted are newer than the minimum
+  // supported WKWebView/System WebView. Compose cancellation with the original
+  // AbortController API so those devices can still create and join rooms.
+  const controller = new AbortController();
+  const cancel = () => controller.abort(signal.reason);
+  signal?.addEventListener("abort", cancel, {once: true});
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const url = new URL(endpoint);
     if (url.protocol !== "https:" && !(url.protocol === "http:" &&
@@ -43,19 +54,20 @@ export async function loadIceServers({
       credentials: "omit",
       cache: "no-store",
       referrerPolicy: "no-referrer",
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
-        : AbortSignal.timeout(timeoutMs),
+      signal: controller.signal,
     });
     if (!response.ok) throw new Error("Relay service unavailable.");
     const wire = await response.text();
     if (wire.length > 16_384) throw new Error("Relay response too large.");
     const result = parseIceServers(JSON.parse(wire).iceServers);
-    signal?.throwIfAborted();
+    checkAborted(signal);
     return result;
   } catch (error) {
-    signal?.throwIfAborted();
+    checkAborted(signal);
     onWarning("Relay service is unavailable. Trying a direct connection; some networks may not connect.");
     return structuredClone(DIRECT_SERVERS);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
   }
 }

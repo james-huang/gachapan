@@ -259,12 +259,12 @@ export const rhyme = {
     return s.winner
       ? `${s.winner} wins!`
       : s.phase === "vote"
-        ? `${s.players[s.claim.player].name} performs. Everyone else: judge the rhyme and theme.`
-        : `Theme: ${s.theme}`;
+        ? `${s.players[s.claim.player].name} performs with “${s.board[s.claim.index].title}”. Theme: ${s.theme}. Everyone else: judge the rhyme and theme.`
+        : `Theme: ${s.theme} · choose a word and perform.`;
   },
   describe: scoreDesc,
-  table(s) {
-    return [{ title: s.theme, cards: s.board }];
+  table(s, p = 0) {
+    return rhyme.actions(s, p).some((action) => action.card) ? [] : [{ title: s.theme, cards: s.board }];
   },
 };
 function nextFood(s) {
@@ -364,15 +364,23 @@ export const pakumogu = {
     if (p !== s.turn) v.prompt = null;
     return v;
   },
-  status(s) {
+  status(s, p) {
     return s.winner
       ? `${s.winner} wins!`
-      : `${s.players[s.turn].name} ${s.phase === "perform" ? "is reading the secret prompt" : "is miming a food. Guess away!"}`;
+      : s.phase === "perform"
+        ? `${s.players[s.turn].name} is reading the secret prompt.`
+        : s.failed.includes(p)
+          ? "Your guess missed. Watch the mime and wait for the next food."
+          : p === s.turn
+            ? "Mime eating your secret food. Let the others guess."
+            : `${s.players[s.turn].name} is miming. Pick one food; a wrong guess sits out this prompt.`;
   },
   describe: scoreDesc,
   table(s, p) {
+    if (pakumogu.actions(s, p).some((action) => action.card)) return [];
     return [
       {
+        ...(p === s.turn && s.prompt !== null ? { kind: "prompt" } : {}),
         title: p === s.turn && s.prompt !== null ? "Your secret prompt" : "The food board",
         cards:
           p === s.turn && s.prompt !== null

@@ -95,6 +95,7 @@ All asset and module paths are relative, so the build works at the custom-domain
 
 ## Research and implementation notes
 
+- [December 9 usability review, screenshots, and delivery report](docs/usability-review/index.html)
 - [Implementation plan and completed phases](docs/implementation-plan.md)
 - [Game catalog, sources, and adaptation choices](docs/catalog.md)
 - [Game-module architecture](docs/architecture.md)

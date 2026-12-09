@@ -17,7 +17,12 @@ export function trackKeyboardViewport() {
     const modal = input.closest('dialog[open]');
     if (modal) {
       const field = input.getBoundingClientRect(), bounds = modal.getBoundingClientRect();
-      if (field.bottom > bounds.bottom - 24) modal.scrollTop += field.bottom - bounds.bottom + 24;
+      // A pinned Start button occupies part of the visible dialog. Keep the
+      // focused name above it so the player can see what they are typing.
+      const submit = modal.querySelector('.setup-submit');
+      const bottom = Math.min(bounds.bottom - 24,
+        submit ? submit.getBoundingClientRect().top - 12 : Infinity);
+      if (field.bottom > bottom) modal.scrollTop += field.bottom - bottom;
       else if (field.top < bounds.top + 56) modal.scrollTop -= bounds.top + 56 - field.top;
     }
   };

@@ -24,6 +24,7 @@ This builds an unsigned Simulator app under `output/native/ios/Build/Products/De
 
 ## Native behavior
 
+- Share invite opens the native share sheet (or Web Share in supported browsers); Copy invite remains available, and unsupported sharing falls back to copying. Canceling does not copy an invite.
 - Export save opens the system share sheet with a JSON file from the app cache; importing uses the platform file picker. Saves contain private hands.
 - Copy invite uses the native clipboard. Links always point to `https://gachapan.com/?room=CODE`, so friends can join in a browser. The custom app route `gachapan://room?room=CODE` also opens Join a room. An incoming link never replaces an active table.
 - Android Back closes an open dialog, returns a local game to the collection, prompts before leaving an online room, or minimizes the collection.

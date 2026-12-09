@@ -1,6 +1,6 @@
 import {supplyArt} from './table-supplies.js';
 import {trackKeyboardViewport} from './viewport.js';
-import {isNative, inviteURL, copyText, shareSave, setupNative, minimizeApp} from './native.js';
+import {isNative, inviteURL, copyText, shareInvite, shareSave, setupNative, minimizeApp} from './native.js';
 import {preservedDraft,previewAction} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
 import {namesValid,randomId} from './utils.js';
@@ -39,7 +39,8 @@ let game = null,
   disconnected = "",
   lastRoomCode = "",
   toastTimer;
-let setupDraft = { id: null, names: [], bots: [] };
+let saveFailed = false;
+let setupDraft = { id: null, names: [], bots: [], host: "Player 1" };
 let botSeats = [], botsPaused = false, botCursor = 0, botTimer = null;
 let botWaiting = [], botCue = null, botError = '';
 function localSaveData() {
@@ -214,7 +215,9 @@ function save() {
       SAVE,
       JSON.stringify(localSaveData()),
     );
+    saveFailed = false;
   } catch {
+    saveFailed = true;
     toast(
       "Browser storage is unavailable. Keep this tab open or export your save.",
     );
@@ -316,8 +319,10 @@ function wizards() {
   );
 }
 function openSetup(id, setupMode, count) {
-  if (setupDraft.id !== id) setupDraft = { id, names: [], bots: [] };
+  if (setupDraft.id !== id) setupDraft = { id, names: [], bots: [], host: "Player 1" };
   else {
+    const hostInput = modalContent.querySelector("#host-name");
+    if (hostInput) setupDraft.host = hostInput.value;
     modalContent.querySelectorAll('[name=player]').forEach((input, index) => {
       setupDraft.names[index] = input.value;
     });
@@ -330,21 +335,14 @@ function openSetup(id, setupMode, count) {
   selectedGame = id;
   count = count ?? g.players[0];
   openModal(
-    `<div class="dialog-art">${coverArt(g.id,{eager:true})}</div><h2>${esc(g.title)}</h2><p class="dialog-sub">${esc(g.subtitle)}</p>${g.localPlay ? `<div class="mode-tabs"><button data-mode="local" class="${setupMode === "local" ? "active" : ""}">One device</button><button data-mode="host" class="${setupMode === "host" ? "active" : ""}">Host online</button></div>` : ""}<form id="setup-form">${
+    `<div class="setup-dialog"><div class="setup-heading"><span class="setup-cover" aria-hidden="true">${coverArt(g.id,{eager:true})}</span><div><h2>${esc(g.title)}</h2><p class="form-note">${g.players[0] === g.players[1] ? g.players[0] : g.players.join("–")} players · ${esc(g.duration)}</p></div></div>${g.localPlay ? `<div class="mode-tabs" role="group" aria-label="Play mode"><button type="button" data-mode="local" aria-pressed="${setupMode === "local"}" class="${setupMode === "local" ? "active" : ""}">One device</button><button type="button" data-mode="host" aria-pressed="${setupMode === "host"}" class="${setupMode === "host" ? "active" : ""}">Host online</button></div>` : ""}<form id="setup-form">${
       setupMode === "local"
-        ? `<div class="field"><label for="player-count">Players</label><select id="player-count">${Array.from(
+        ? `<p class="form-note setup-hint">Pass this device between players, or fill the other seats with bots.</p><div class="setup-options"><div class="field"><label for="player-count">Players</label><select id="player-count">${Array.from(
             { length: g.players[1] - g.players[0] + 1 },
             (_, i) => g.players[0] + i,
-          )
-            .map(
-              (n) =>
-                `<option value="${n}" ${n === count ? "selected" : ""}>${n} players</option>`,
-            )
-            .join(
-              "",
-            )}</select></div><p class="form-note">Choose Human or Local bot for each seat. Keep at least one human. Bots play on this device without an account or API key. Switch between human players to make their moves.</p>${button("Fill other seats with bots", 'type="button" data-fill-bots', 'small ghost')}<p class="form-note">${esc(botNote(g.id))}</p><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div><label for="player-${i}">Player ${i + 1}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"><label for="controller-${i}">Control</label><select id="controller-${i}" name="controller"><option value="human">Human</option><option value="bot" ${setupDraft.bots[i] ? 'selected' : ''}>Local bot</option></select></div>`).join("")}</div>`
-        : `<div class="field"><label for="host-name">Your name</label><input id="host-name" name="host" value="Player 1" maxlength="24" required autocomplete="nickname"></div><p class="form-note">Host a room for ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players. Friends join with your code; start when everyone is connected. Opening players and parent roles are chosen randomly each match. Keep this tab open. A direct connection may not work on restrictive networks.</p>`
-    }${button(setupMode === "local" ? "Start playing" : "Create room", 'type="submit"', "primary full")}</form>`,
+          ).map(n => `<option value="${n}" ${n === count ? "selected" : ""}>${n} players</option>`).join("")}</select></div>${button("Fill other seats with bots", 'type="button" data-fill-bots', 'small ghost')}</div><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div class="setup-seat"><div><label for="player-${i}">Player ${i + 1}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"></div><div><label for="controller-${i}">Control<span class="sr-only"> for Player ${i + 1}</span></label><select id="controller-${i}" name="controller"><option value="human">Human</option><option value="bot" ${setupDraft.bots[i] ? 'selected' : ''}>Local bot</option></select></div></div>`).join("")}</div><details class="setup-bot-notes"><summary>About local bots</summary><p class="form-note">Keep at least one human player. ${esc(botNote(g.id))} Pause or resume bots from the game menu.</p></details>`
+        : `<p class="form-note setup-hint">Everyone plays on their own device. Share your room code once you connect.</p><div class="field"><label for="host-name">Your name</label><input id="host-name" name="host" value="${esc(setupDraft.host)}" maxlength="24" required autocomplete="nickname"></div><p class="form-note">Start when everyone is connected. Keep this screen open while hosting. A direct connection may not work on restrictive networks.</p>`
+    }<div class="setup-submit">${button(setupMode === "local" ? "Start playing" : "Create room", 'type="submit"', "primary full")}</div></form></div>`,
     `${g.title} setup`,
   );
   modalContent
@@ -376,6 +374,7 @@ function openSetup(id, setupMode, count) {
         toast(error.message);
       }
     } else {
+      setupDraft.host = e.target.elements.host.value;
       const b = e.target.querySelector("button[type=submit]");
       b.disabled = true;
       b.textContent = "Connecting…";
@@ -597,8 +596,9 @@ function renderLobby() {
     roster.length >= g.players[0] &&
     roster.length <= g.players[1] &&
     roster.every((p) => p.connected);
-  main.innerHTML = `<section class="play-shell"><div class="lobby"><div class="eyebrow">${host ? "Your private table" : "You’re at the table"}</div><h2>${host ? esc(g.title) : "Waiting for the host"}</h2>${disconnected ? `<p class="disconnect">${esc(disconnected)}</p>` : ""}<div class="room-code" aria-label="Room code">${esc(code)}</div>${button("Copy invite link", "data-copy", "small")}<p class="form-note">Share this code or invite link. ${host ? `This game needs ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players.` : "The host will choose and start the game."}</p><ul class="roster">${roster.map((p) => `<li><span>${esc(rosterLabels[p.index])}${p.index === 0 ? " · host" : ""}${p.index === room.playerIndex ? " · you" : ""}</span><small>${p.connected ? "Connected" : "Disconnected"}</small></li>`).join("")}</ul>${host ? button(valid ? "Everyone’s here · start game" : "Waiting for players…", `data-start-room ${valid ? "" : "disabled"}`, "primary full") : ""}<p class="form-note">The room closes if the host leaves or reloads. Guests may reload and rejoin in the same tab.</p>${button("Leave room", "data-leave", "ghost full")}</div></section>`;
+  main.innerHTML = `<section class="play-shell"><div class="lobby"><div class="eyebrow">${host ? "Your private table" : "You’re at the table"}</div><h2>${host ? esc(g.title) : "Waiting for the host"}</h2>${disconnected ? `<p class="disconnect">${esc(disconnected)}</p>` : ""}<div class="room-code" aria-label="Room code">${esc(code)}</div><div class="invite-actions">${button("Share invite", "data-share", "primary small")}${button("Copy invite link", "data-copy", "small ghost")}</div><p class="form-note">Share this code or invite link. ${host ? `This game needs ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players.` : "The host will choose and start the game."}</p><ul class="roster">${roster.map((p) => `<li><span>${esc(rosterLabels[p.index])}${p.index === 0 ? " · host" : ""}${p.index === room.playerIndex ? " · you" : ""}</span><small>${p.connected ? "Connected" : "Disconnected"}</small></li>`).join("")}</ul>${host ? button(valid ? "Everyone’s here · start game" : "Waiting for players…", `data-start-room ${valid ? "" : "disabled"}`, "primary full") : ""}<p class="form-note">The room closes if the host leaves or reloads. Guests may reload and rejoin in the same tab.</p>${button("Leave room", "data-leave", "ghost full")}</div></section>`;
   main.querySelector("[data-copy]").onclick = () => copyInvite();
+  main.querySelector("[data-share]").onclick = () => shareRoomInvite();
   main.querySelector("[data-leave]").onclick = () => leave();
   main.querySelector("[data-start-room]")?.addEventListener("click", () => {
     if (!valid) return;
@@ -670,11 +670,12 @@ function openGameMenu() {
   const s = mode === "local" ? localPayload().state : snapshot?.state;
   if (!s) return;
   const network = mode !== "local";
-  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${!network && botSeats.length ? `<section class="bot-menu-settings" aria-label="Bot settings">${botToolbarMarkup(true)}<p class="form-note">${esc(botNote(game.id))}</p></section>` : ""}${historyMarkup(s)}</div>`, "Game menu");
+  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : saveFailed ? "Progress is not saved. Export a save before leaving." : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Share invite", "data-menu-share", "ghost") + button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${!network && botSeats.length ? `<section class="bot-menu-settings" aria-label="Bot settings">${botToolbarMarkup(true)}<p class="form-note">${esc(botNote(game.id))}</p></section>` : ""}${historyMarkup(s)}</div>`, "Game menu");
   bindBotControls(modalContent);
   modalContent.querySelector('[data-menu-rules]').onclick = () => rules(game);
   modalContent.querySelector('[data-menu-export]')?.addEventListener('click', exportSave);
   modalContent.querySelector('[data-menu-copy]')?.addEventListener('click', copyInvite);
+  modalContent.querySelector('[data-menu-share]')?.addEventListener('click', shareRoomInvite);
   modalContent.querySelector('[data-menu-join]').onclick = () => openJoin();
   modalContent.querySelector('[data-menu-leave]').onclick = () => { closeModal(); leave(); };
   modalContent.querySelector('[data-menu-hide]')?.addEventListener('click', () => {
@@ -937,13 +938,13 @@ function renderGame() {
       return markup;
     }
     const markup = `<section class="board-section" data-section="${esc(t.kind || "table")}">${heading}<div class="cards-row">${cards}</div></section>`;
-    if (tableIndex === 0 && ['split', 'mitsukaruta', 'henken'].includes(game.id) && !s.winner) {
-      primaryContext = markup;
+    if (((tableIndex === 0 && ['split', 'mitsukaruta', 'henken'].includes(game.id)) || t.kind === 'selected-piece' || t.kind === 'prompt') && !s.winner) {
+      primaryContext += markup;
       return "";
     }
     return markup;
   }).join("");
-  const decisionsMarkup = show && (!s.winner || moveContext) && (!tabletop || moveContext || decisionActions || disconnected) ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="${s.winner ? "Final move" : "Game decisions"}"><h3>${s.winner ? "Final move" : actions.length ? "Your move" : "Waiting for the other players"}</h3>${primaryContext}${moveContext ? `<div class="decision-context" data-move-context><h4>${esc(moveContext.title)}</h4>${moveContext.cards.map(cardMarkup).join("")}${moveContext.description ? `<p class="move-summary">${esc(moveContext.description)}</p>` : ""}</div>` : ""}<div class="actions-row">${disconnected ? '<p class="empty">Reconnect to continue.</p>' : (decisionActions || decidingWithHand) ? decisionActions : network || s.winner ? "" : `<p class="empty">${botSeats.length ? 'Waiting for the next move. Bots play automatically; select another human seat if needed.' : 'Select the next player below and pass the device.'}</p>`}</div>${decisionHand}</section>` : "";
+  const decisionsMarkup = show && (!s.winner || moveContext) && (!tabletop || moveContext || decisionActions || disconnected) ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="${s.winner ? "Final move" : "Game decisions"}"><h3>${s.winner ? "Final move" : actions.length ? network ? "Your move" : `${esc(s.players[viewer].name)}’s move` : "Waiting for the other players"}</h3>${primaryContext ? `<div class="decision-reference">${primaryContext}</div>` : ""}${moveContext ? `<div class="decision-context" data-move-context><h4>${esc(moveContext.title)}</h4>${moveContext.cards.map(cardMarkup).join("")}${moveContext.description ? `<p class="move-summary">${esc(moveContext.description)}</p>` : ""}</div>` : ""}<div class="actions-row">${disconnected ? '<p class="empty">Reconnect to continue.</p>' : (decisionActions || decidingWithHand) ? decisionActions : network || s.winner ? "" : `<p class="empty">${botSeats.length ? 'Waiting for the next move. Bots play automatically; select another human seat if needed.' : 'Select the next player below and pass the device.'}</p>`}</div>${decisionHand}</section>` : "";
   const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
   const hasTurnHistory = stats.some(x => x.visual === "turn");
   const countersTag = visualSupplies ? "footer" : "div";
@@ -956,7 +957,7 @@ function renderGame() {
   const tableState = tabletop ? `<div class="table-state"><div class="score-row table-supplies resource-piles table-resources" aria-label="Game resources">${stats.filter(x => !["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${duelPlayersMarkup(s, network)}</div>` : "";
   const endIndex = actions.findIndex(a => a.id === "end");
   const handDock = tabletop && show ? `<footer class="hand-dock" aria-label="Your cards and turn controls"><div class="score-row table-supplies resource-piles hand-piles" aria-label="Deck and discard">${stats.filter(x => ["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${tableHand}<div class="turn-control">${!disconnected && endIndex >= 0 ? actionMarkup(actions[endIndex], endIndex) : ""}</div></footer>` : "";
-  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}${botPanelMarkup()}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${headerControls}</div>${tabletop ? tableState : decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${tabletop ? "" : !network ? `<div class="seat-row"><span>Players:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" ${botSeats.includes(i) ? 'disabled aria-label="' + esc(p.name) + ' · Local bot"' : `data-seat="${i}"`}>${esc(p.name)}${botSeats.includes(i) ? ' · Bot' : ''}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="${tabletop ? "battlefield" : "game-board"}">${tabletop ? decisionsMarkup + `<div class="game-board">${boardMarkup || '<p class="empty battlefield-empty">Play creatures to build your board.</p>'}</div>` : boardMarkup}</div>`}${tabletop ? handDock : visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
+  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : `One device · ${esc(s.players[viewer]?.name)}`}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Share invite", "data-share", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}${botPanelMarkup()}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark${saveFailed && !network ? " save-warning" : ""}">${network ? "Private room" : saveFailed ? "Progress not saved · export a save from the menu" : "✓ Progress saved"}</span></div>${headerControls}</div>${tabletop ? tableState : decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${tabletop ? "" : !network ? `<div class="seat-row" role="group" aria-label="Choose a player"><span>Playing as ${esc(s.players[viewer].name)} · tap a player to switch:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" ${botSeats.includes(i) ? 'disabled aria-label="' + esc(p.name) + ' · Local bot"' : `data-seat="${i}" aria-pressed="${viewer === i}"`}>${esc(p.name)}${botSeats.includes(i) ? ' · Bot' : ''}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? botSeats.includes(i) ? "Bot can act" : "Can act" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="${tabletop ? "battlefield" : "game-board"}">${tabletop ? decisionsMarkup + `<div class="game-board">${boardMarkup || '<p class="empty battlefield-empty">Play creatures to build your board.</p>'}</div>` : boardMarkup}</div>`}${tabletop ? handDock : visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
   bindHand(main.querySelector('.hand-scroll'), previousHandLayout);
   const currentInput = main.querySelector('[data-draft-action] input');
@@ -1025,6 +1026,7 @@ function renderGame() {
     .forEach((b) => (b.onclick = () => leave()));
   main.querySelector("[data-export]")?.addEventListener("click", exportSave);
   main.querySelector("[data-copy]")?.addEventListener("click", copyInvite);
+  main.querySelector("[data-share]")?.addEventListener("click", shareRoomInvite);
   main
     .querySelector("[data-rejoin]")
     ?.addEventListener("click", () => openJoin(room?.roomCode || lastRoomCode));
@@ -1124,6 +1126,15 @@ async function exportSave() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Save exported. It includes all hands; keep it private.");
 }
+async function shareRoomInvite() {
+  if (!room) return;
+  try {
+    const result = await shareInvite(room.roomCode || lastRoomCode);
+    if (result === 'copied') toast("Invite link copied. Share it with your friends.");
+  } catch {
+    await copyInvite();
+  }
+}
 async function copyInvite() {
   if (!room) return;
   const url = inviteURL(room.roomCode || lastRoomCode);
@@ -1141,6 +1152,19 @@ async function copyInvite() {
   }
 }
 function leave() {
+  if (!room && state) {
+    save();
+    if (saveFailed) {
+      openModal(
+        `<h2>Save your progress before leaving.</h2><p class="dialog-sub">Storage is unavailable. Export a save to keep this table, or keep playing here.</p><div class="unsaved-actions">${button("Export save", "data-unsaved-export", "primary full")}${button("Keep playing", "data-unsaved-stay", "ghost full")}${button("Leave without saving", "data-unsaved-leave", "ghost full")}</div>`,
+        "Unsaved progress",
+      );
+      modalContent.querySelector('[data-unsaved-export]').onclick = exportSave;
+      modalContent.querySelector('[data-unsaved-stay]').onclick = closeModal;
+      modalContent.querySelector('[data-unsaved-leave]').onclick = () => { closeModal(); goHome(); };
+      return;
+    }
+  }
   if (room) {
     openModal(
       `<h2>Leave this table?</h2><p class="dialog-sub">${mode === "host" ? game.localPlay ? "Leaving closes the room for everyone. Your game is saved here for single-device play." : "Leaving closes the room for everyone and ends this game." : "You can rejoin from this tab while the host keeps the room open."}</p>${button("Leave room", "data-confirm-leave", "primary full")}`,

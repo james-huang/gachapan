@@ -1,0 +1,51 @@
+/* Put setup choices ahead of decoration and keep the launch action in reach. */
+.setup-heading{display:flex;align-items:center;gap:12px;padding-right:30px;margin-bottom:20px;min-width:0}
+.setup-heading>div{min-width:0}
+#modal-content .setup-heading h2{padding:0;font-size:1.5rem;line-height:1.2;overflow-wrap:anywhere}
+.setup-heading .form-note{margin:5px 0 0}
+.setup-cover{display:block;flex:0 0 60px;width:60px;height:60px;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+.setup-cover .cover-art{display:block;width:100%;height:100%;object-fit:cover}
+.setup-hint{margin:12px 0}
+.setup-options{display:flex;align-items:end;gap:12px;margin-bottom:16px}
+.setup-options .field{flex:1;min-width:0;margin:0}
+.setup-options [data-fill-bots]{flex:1;min-height:46px;padding:8px 12px;line-height:1.3}
+.setup-dialog .name-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+.setup-seat{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.65fr);gap:10px}
+.setup-seat>div{min-width:0}
+.setup-dialog .name-grid select{margin:0}
+.setup-bot-notes{margin-top:12px;font-size:.82rem;color:var(--muted)}
+.setup-bot-notes summary{display:list-item;align-content:center;min-height:44px;cursor:pointer}
+.setup-bot-notes .form-note{margin:0 0 10px}
+.setup-submit{position:sticky;bottom:-34px;padding:12px 0 18px;margin:8px 0 -18px;background:var(--paper);border-top:1px solid var(--line);z-index:2}
+.setup-submit .button{min-height:48px}
+.invite-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.save-warning{color:#963d28;font-weight:700}
+.game-active .save-mark.save-warning{display:block;white-space:normal;overflow-wrap:anywhere}
+.unsaved-actions{display:grid;gap:10px}
+.decision-area>h3{min-width:0;overflow-wrap:anywhere}
+
+/* Keep both halves of a spatial decision visible together. */
+.game-split .decision-reference{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-split .decision-reference>.board-section{min-width:0;margin:0 0 12px;padding:10px}
+.game-split .decision-reference:not(:has([data-section=selected-piece])){grid-template-columns:minmax(0,1fr)}
+.game-split .decision-reference .cards-row{display:grid;grid-template-columns:minmax(0,1fr)}
+.game-split .decision-reference .playing-card{width:100%;max-width:250px;min-height:0;justify-self:center;padding:8px;gap:5px}
+.game-split .decision-reference .shape{height:80px;max-width:100%;padding:0}
+.game-split .decision-reference .card-face{min-height:0;padding:4px}
+.game-split .decision-reference .playing-card p{font-size:.78rem;line-height:1.4}
+.decision-reference [data-section=prompt]{border:2px solid var(--game-accent);background:#fff8e9}
+@media(max-width:760px){
+  .setup-heading{margin-bottom:16px;gap:10px}
+  .setup-cover{flex-basis:48px;width:48px;height:48px}
+  #modal-content .setup-heading h2{font-size:1.3rem}
+  .setup-options{gap:10px}
+  .setup-options [data-fill-bots]{font-size:.8rem}
+  .setup-submit{bottom:-24px}
+  .game-split .decision-reference>.board-section{padding:8px}
+  .game-split .decision-reference h3{font-size:.78rem;line-height:1.4;margin-bottom:7px}
+  .game-split .decision-reference .playing-card strong{font-size:.82rem}
+}
+@media(max-width:360px){
+  .setup-seat{grid-template-columns:minmax(0,1fr) 112px;gap:8px}
+  .setup-seat select,.setup-seat input{padding-left:8px}
+}

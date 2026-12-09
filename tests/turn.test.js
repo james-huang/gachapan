@@ -64,15 +64,47 @@ test("canceling TURN setup stops room creation instead of falling back", async (
   assert.equal(warnings.length, 0);
 });
 
-test("TURN credential fetch times out without hanging room setup", async (t) => {
-  // Keep Node alive while AbortSignal.timeout's unref'd timer fires.
-  const timer = setTimeout(() => {}, 1000);
-  t.after(() => clearTimeout(timer));
+test("TURN credential fetch times out without hanging room setup", async () => {
   const warnings = [];
   const result = await loadIceServers({ endpoint, timeoutMs: 10, onWarning: message => warnings.push(message), fetcher: (_, { signal }) =>
     new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })) });
   assert.equal(warnings.length, 1);
   assert.equal(result[0].urls, "stun:stun.l.google.com:19302");
+});
+
+test("older native webviews can connect, time out, and cancel without newer AbortSignal helpers", async () => {
+  const methods = [[AbortSignal, "any"], [AbortSignal, "timeout"], [AbortSignal.prototype, "throwIfAborted"]];
+  const descriptors = methods.map(([owner, name]) => Object.getOwnPropertyDescriptor(owner, name));
+  methods.forEach(([owner, name]) => Object.defineProperty(owner, name, {configurable: true, value: undefined}));
+  try {
+    const controller = new AbortController();
+    assert.deepEqual(await loadIceServers({endpoint: "", signal: controller.signal}), [{urls: "stun:stun.l.google.com:19302"}]);
+    let requestSignal;
+    assert.deepEqual(await loadIceServers({endpoint, signal: controller.signal, fetcher: async (_, options) => {
+      requestSignal = options.signal;
+      return Response.json({iceServers});
+    }}), iceServers);
+    controller.abort();
+    assert.equal(requestSignal.aborted, false, "completed requests detach room cancellation listeners");
+    await assert.rejects(loadIceServers({endpoint: "", signal: controller.signal}), {name: "AbortError"});
+    await assert.rejects(loadIceServers({endpoint: "", signal: {aborted: true}}), {name: "AbortError"});
+    const warnings = [];
+    const timedOut = await loadIceServers({endpoint, timeoutMs: 5, onWarning: text => warnings.push(text), fetcher: (_, {signal}) =>
+      new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")), {once: true}))});
+    assert.equal(timedOut[0].urls, "stun:stun.l.google.com:19302");
+    assert.equal(warnings.length, 1);
+    const pending = new AbortController();
+    await assert.rejects(loadIceServers({endpoint, signal: pending.signal, onWarning: () => assert.fail("room cancellation must not fall back"), fetcher: (_, {signal}) =>
+      new Promise((resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("aborted")), {once: true});
+        pending.abort();
+      })}), {name: "AbortError"});
+  } finally {
+    methods.forEach(([owner, name], index) => {
+      if (descriptors[index]) Object.defineProperty(owner, name, descriptors[index]);
+      else delete owner[name];
+    });
+  }
 });
 
 test("ICE parsing rejects non-WebRTC URLs and removes unexpected fields", () => {

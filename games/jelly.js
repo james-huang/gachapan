@@ -74,14 +74,17 @@ export const game = {
     return s.winner || p !== s.turn
       ? []
       : [
-          act("take", "Take " + card(s.current).title, {
-            card: card(s.current),
+          act("take", `Take ${card(s.current).title} · risk ${s.run.length + 1} ${s.run.length ? "cards" : "card"}`, {
+            card: {
+              ...card(s.current),
+              text: "Take this color and reveal the next card. A repeated run color loses the whole run.",
+            },
           }),
           act(
             "stop",
             s.run.length
-              ? "Stop · bank " + s.run.length + " cards"
-              : "Pass · take no cards",
+              ? `Bank ${s.run.length} ${s.run.length === 1 ? "card" : "cards"} · end turn`
+              : "Pass · end turn with no cards",
           ),
         ];
   },
@@ -121,7 +124,9 @@ export const game = {
   status(s) {
     return s.winner
       ? `${s.winner} wins!`
-      : `${s.players[s.turn].name}: take another color or bank your run.`;
+      : s.run.length
+        ? `${s.players[s.turn].name}: ${s.run.length} ${s.run.length === 1 ? "card" : "cards"} at risk. Bank them, or take another color.`
+        : `${s.players[s.turn].name}: take a color to start a run, or pass.`;
   },
   describe(s) {
     return s.players.map((p) => ({
@@ -129,13 +134,13 @@ export const game = {
       value: `${p.bank.length} cards · ${new Set(p.bank).size}/7 colors`,
     }));
   },
-  table(s) {
+  table(s, p = 0) {
     return [
-      {
+      ...(game.actions(s, p).some((action) => action.card) ? [] : [{
         title: "Face-up card",
         cards: s.current === undefined ? [] : [card(s.current)],
-      },
-      { title: "Current run · duplicates will bust", cards: s.run.map(card) },
+      }]),
+      { title: `Current run · ${s.run.length} ${s.run.length === 1 ? "card" : "cards"} at risk`, cards: s.run.map(card) },
       ...s.players.map((p) => ({
         title: p.name + " · banked colors",
         cards: [...new Set(p.bank)].map((id) => ({

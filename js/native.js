@@ -23,6 +23,27 @@ export async function copyText(text) {
   else await navigator.clipboard.writeText(text);
 }
 
+// Keep copying available when a browser or device cannot open its share sheet.
+// Cancellation is intentional: do not silently copy after the player dismisses it.
+export async function shareInvite(code) {
+  const url = inviteURL(code).href;
+  const data = {title: 'Join my Gachapan table', text: `Join my game with room code ${code}.`, url};
+  try {
+    if (isNative()) {
+      await (await plugin('Share')).api.share({...data, dialogTitle: 'Share game invite'});
+      return 'shared';
+    }
+    if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))) {
+      await navigator.share(data);
+      return 'shared';
+    }
+  } catch (error) {
+    if (error.name === 'AbortError' || error.message === 'Share canceled') return 'cancelled';
+  }
+  await copyText(url);
+  return 'copied';
+}
+
 export async function shareSave(filename, data) {
   const {api: fs} = await plugin('Filesystem');
   const file = await fs.writeFile({path: filename, data, directory: 'CACHE', encoding: 'utf8'});

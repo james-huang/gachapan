@@ -226,18 +226,25 @@ export const game = {
       value: p.score + " puzzles",
     }));
   },
-  table(s) {
+  table(s, p = 0) {
+    const selected = s.selected[p];
+    const choosing = game.actions(s, p).some((action) => action.card);
     return [
       {
         title: "Target · fill this outline",
         cards: [shapeCard(s.target, "Target")],
       },
-      {
+      ...(selected !== undefined ? [{
+        kind: "selected-piece",
+        title: "Your first piece · choose its partner",
+        cards: [shapeCard(s.pieces[selected].sides[s.pieces[selected].face], `Piece ${selected + 1}`, "Rotate or mirror it to fill the target.")],
+      }] : []),
+      ...(!choosing ? [{
         title: "Face-up pieces · rotations and reflections allowed",
         cards: s.pieces.map((p, i) =>
           shapeCard(p.sides[p.face], `Piece ${i + 1}`),
         ),
-      },
+      }] : []),
     ];
   },
 };
