@@ -21,8 +21,10 @@ test("a dependency-only release invalidates the entry point and every nested mod
   for (const [file, content] of Object.entries(files))
     await writeFile(path.join(root, file), content);
   const read = (file) => readFile(path.join(root, "dist", file), "utf8");
-  async function build() {
-    const result = spawnSync(process.execPath, [path.join(root, "scripts/build.mjs")], { encoding: "utf8" });
+  async function build(endpoint = "") {
+    const result = spawnSync(process.execPath, [path.join(root, "scripts/build.mjs")], {
+      encoding: "utf8", env: { ...process.env, GACHAPAN_TURN_URL: endpoint },
+    });
     assert.equal(result.status, 0, result.stderr);
     const html = await read("index.html");
     const version = html.match(/app\.js\?v=([a-f0-9]{16})/)?.[1];
@@ -38,4 +40,11 @@ test("a dependency-only release invalidates the entry point and every nested mod
   assert.notEqual(await build(), first);
   assert.equal(await read("js/utils.js"), "export const value = 2;");
   assert.equal(await readFile(path.join(root, "js/app.js"), "utf8"), files["js/app.js"]);
+  await writeFile(path.join(root, ".dev.vars"), 'TURN_KEY_API_TOKEN="server-secret-fixture"');
+  const endpoint = "https://gachapan-turn.example.workers.dev/turn-credentials";
+  const withTurn = await build(endpoint);
+  assert.equal(await read("js/network-config.js"), `export const TURN_CREDENTIALS_URL = "${endpoint}";\n`);
+  assert.notEqual(withTurn, await build(), "changing the public relay endpoint invalidates browser caches");
+  await assert.rejects(read(".dev.vars"), { code: "ENOENT" });
+  await assert.rejects(read("workers/turn/index.js"), { code: "ENOENT" });
 });

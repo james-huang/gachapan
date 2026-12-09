@@ -39,7 +39,8 @@ export const game = {
         piles: Array.from({ length: 7 }, (_, i) =>
           deck.filter((_, j) => j % 7 === i),
         ),
-        turn: 0,
+        turn: Math.floor(Math.random() * names.length),
+        openingRemaining: names.length,
         phase: "opening",
         claim: null,
         votes: {},
@@ -84,7 +85,9 @@ export const game = {
     const s = clone(state);
     if (a.id.startsWith("remove:")) {
       s.piles[Number(a.id.split(":")[1])].pop();
-      if (++s.turn === s.players.length) {
+      s.openingRemaining = (s.openingRemaining ?? s.players.length - s.turn) - 1;
+      s.turn = (s.turn + 1) % s.players.length;
+      if (s.openingRemaining === 0) {
         s.phase = "race";
         s.turn = 0;
       }

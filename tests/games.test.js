@@ -37,14 +37,15 @@ for (const game of [bahamut, jelly, mitsukaruta, split, ...partyGames]) {
       /no longer available/,
     );
     assert.deepEqual(state, original);
-    const [firstAction] = actionIds(game, state, 0);
+    const actor = state.players.findIndex((_, i) => game.actions(state, i).length);
+    const [firstAction] = actionIds(game, state, actor);
     for (const invalidSeat of [-1, state.players.length, 0.5, "0"]) {
       assert.throws(
         () => play(game, state, invalidSeat, firstAction),
         /no longer available/,
       );
     }
-    const next = play(game, state, 0, firstAction);
+    const next = play(game, state, actor, firstAction);
     assert.notEqual(next, state);
     assert.notDeepEqual(next, original);
     assert.deepEqual(state, original);
@@ -78,6 +79,7 @@ function duelFixture({
   discard = [],
 }) {
   const state = bahamut.setup(seats.slice(0, 2));
+  state.turn = 0;
   state.players[0].hand = hand;
   state.players[1].hand = [];
   state.players[0].field = field;
@@ -363,7 +365,7 @@ test("Split views contain no information about the hidden reverse geometry", () 
 
 test("Jelly keeps the duplicate card for the next seat after a bust", () => {
   const initial = jelly.setup(seats.slice(0, 2));
-  const state = { ...initial, current: 0, deck: [7, 0, 1] };
+  const state = { ...initial, turn: 0, current: 0, deck: [7, 0, 1] };
   const first = play(jelly, state, 0, "take");
   const busted = play(jelly, first, 0, "take");
   assert.deepEqual(busted.run, []);
@@ -407,6 +409,7 @@ test("Word Hive spends repeated letters only once per available copy and waits f
 
 test("Pakumogu scores once for the first correct guess and the performer", () => {
   const state = pakumogu.setup(seats.slice(0, 3));
+  state.turn = 0;
   state.hands = [[], [1], [2]];
   state.prompt = 0;
   assert.equal(pakumogu.view(state, 0).prompt, 0);
@@ -491,6 +494,7 @@ test("Taboo Talk conceals the owner’s taboo and challenges need the required a
 
 test("group association guesses disclose the occupied set without revealing the assignment order", () => {
   const state = poiyone.setup(seats.slice(0, 3));
+  state.parent = 0;
   const assigned = (indices) =>
     indices.reduce((s, index) => play(poiyone, s, 0, `assign:${index}`), state);
   const first = assigned([2, 0, 1]);
@@ -558,8 +562,9 @@ test("Fairy’s Glasses choices reveal membership without revealing deck order",
 test("Pakumogu removes a won picture from later public choices", () => {
   let state = pakumogu.setup(seats.slice(0, 3));
   const id = state.prompt;
-  state = play(pakumogu, state, 0, "ready");
-  state = play(pakumogu, state, 1, "guess:" + id);
+  const performer = state.turn;
+  state = play(pakumogu, state, performer, "ready");
+  state = play(pakumogu, state, (performer + 1) % 3, "guess:" + id);
   assert(state.claimed.includes(id));
   state = play(pakumogu, state, state.turn, "ready");
   const guesser = (state.turn + 1) % 3;

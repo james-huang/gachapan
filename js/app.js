@@ -1,18 +1,22 @@
 import {supplyArt} from './table-supplies.js';
+import {trackKeyboardViewport} from './viewport.js';
+import {isNative, inviteURL, copyText, shareSave, setupNative, minimizeApp} from './native.js';
 import {preservedDraft,previewAction} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
 import {namesValid,randomId} from './utils.js';
-import {privacyKey,shouldCover} from './privacy.js';
+import {localPrivacyKey,shouldCover} from './privacy.js';
 import {resultMarkup} from './result.js';
 import {cardArt,coverArt,captureTable,animateTable} from './art.js';
 import { games, byId } from "./catalog.js";
 import { NetworkRoom } from "./network.js";
 import { decisionKey, isCurrentAction } from "./session.js";
+import { normalizeBotSeats, nextBotDecision, publicBotCue, botNote } from "./bots.js";
 const main = document.querySelector("#main"),
   modal = document.querySelector("#modal"),
   modalContent = document.querySelector("#modal-content");
 const SAVE = "gachapan.save.v1";
 const HAND_LAYOUT = "gachapan.hand-layout.v1";
+trackKeyboardViewport();
 let preferredHandLayout = "fan";
 try {
   if (localStorage.getItem(HAND_LAYOUT) === "spread") preferredHandLayout = "spread";
@@ -35,7 +39,95 @@ let game = null,
   disconnected = "",
   lastRoomCode = "",
   toastTimer;
-let setupDraft = { id: null, names: [] };
+let setupDraft = { id: null, names: [], bots: [] };
+let botSeats = [], botsPaused = false, botCursor = 0, botTimer = null;
+let botWaiting = [], botCue = null, botError = '';
+function localSaveData() {
+  return { version: 1, gameId: game.id, state, viewer, savedAt: Date.now(),
+    botSeats: mode === 'local' ? botSeats : [], botsPaused: mode === 'local' && botsPaused };
+}
+function clearBotSession() {
+  clearTimeout(botTimer);
+  botTimer = null;
+  botSeats = [];
+  botWaiting = [];
+  botCue = null;
+  botError = '';
+  botsPaused = false;
+  botCursor = 0;
+}
+function scheduleBots() {
+  if (botTimer || mode !== 'local' || !state || state.winner || !botSeats.length || botsPaused) return;
+  botTimer = setTimeout(runBotStep, 1600 + Math.random() * 800);
+}
+function runBotStep() {
+  botTimer = null;
+  if (mode !== 'local' || !state || state.winner || !botSeats.length || botsPaused) return;
+  if (modal.open || document.hidden) { scheduleBots(); return; }
+  try {
+    botCue = publicBotCue(game, state, botSeats);
+    const decision = nextBotDecision(game, state, botSeats, { cursor: botCursor, cue: botCue?.text });
+    if (decision.move) {
+      botCursor = (decision.seat + 1) % state.players.length;
+      applyLocalMove(decision.move, decision.seat);
+    } else {
+      const changed = JSON.stringify(botWaiting) !== JSON.stringify(decision.waiting);
+      botWaiting = decision.waiting;
+      if (changed) renderGame();
+    }
+  } catch (error) {
+    botsPaused = true;
+    botError = error.message;
+    save();
+    renderGame();
+  }
+  scheduleBots();
+}
+function botToolbarMarkup(inMenu = false) {
+  const label = inMenu ? `Local bots · ${botSeats.map(seat => esc(state.players[seat].name)).join(', ')}` : `Bots · ${botSeats.length}`;
+  return `<div class="bot-toolbar"><strong>${label}</strong>${!state.winner ? button(botsPaused ? 'Resume bots' : 'Pause bots', 'data-bot-pause aria-pressed="' + botsPaused + '"', 'small ghost') : ''}</div>`;
+}
+function botPanelMarkup() {
+  if (mode !== 'local' || !botSeats.length) return '';
+  botCue = publicBotCue(game, state, botSeats);
+  const requests = !state.winner && !botsPaused ? botWaiting.flatMap(seat => {
+    // Only public judgments / board choices may be delegated back to a human.
+    if (game.id === 'taboo' && state.phase !== 'vote') return [];
+    if (!['rhyme','taboo','pakumogu','mitsukaruta'].includes(game.id)) return [];
+    const actions = game.actions(state, seat);
+    if (!actions.length) return [];
+    return [`<div class="bot-help"><strong>${esc(state.players[seat].name)} needs your help</strong><p class="form-note">Choose for this bot using the public word, performance or discussion.</p><div class="actions-row">${actions.map((action, index) => action.input
+      ? `<form data-bot-input="${seat}:${index}"><label>${esc(action.input.label)}<input name="value" required maxlength="${action.input.maxLength || 40}"></label>${button(esc(action.label), 'type="submit"', 'small')}</form>`
+      : button(esc(action.label), `data-bot-help="${seat}:${index}"`, 'small ghost')).join('')}</div></div>`];
+  }).join('') : '';
+  return `<aside class="bot-panel" aria-label="Local bots">${botToolbarMarkup()}${botError ? `<p role="alert">${esc(botError)} You can resume to retry.</p>` : ''}${botCue && !state.winner ? `<blockquote class="bot-cue" aria-label="Bot performance"><strong>${esc(state.players[botCue.seat].name)}</strong><p>${esc(botCue.text)}</p></blockquote>` : ''}${requests}</aside>`;
+}
+function bindBotControls(root = main) {
+  root.querySelector('[data-bot-pause]')?.addEventListener('click', () => {
+    botsPaused = !botsPaused;
+    botError = '';
+    clearTimeout(botTimer);
+    botTimer = null;
+    save();
+    renderGame();
+    if (root === modalContent) openGameMenu();
+  });
+  const help = (key, value) => {
+    const [seat, index] = key.split(':').map(Number);
+    if (!botSeats.includes(seat) || !botWaiting.includes(seat)) return;
+    const action = game.actions(state, seat)[index];
+    if (!action) return;
+    try { applyLocalMove({ id: action.id, value }, seat); }
+    catch (error) { toast(error.message); }
+  };
+  root.querySelectorAll('[data-bot-help]').forEach(button => {
+    button.onclick = () => help(button.dataset.botHelp);
+  });
+  root.querySelectorAll('[data-bot-input]').forEach(form => {
+    form.onsubmit = event => { event.preventDefault(); help(form.dataset.botInput, form.elements.value.value); };
+  });
+  scheduleBots();
+}
 let keyboardNavigation = false;
 let handPreviewReturn = null;
 let handResizeObserver = null;
@@ -120,13 +212,7 @@ function save() {
   try {
     localStorage.setItem(
       SAVE,
-      JSON.stringify({
-        version: 1,
-        gameId: game.id,
-        state,
-        viewer,
-        savedAt: Date.now(),
-      }),
+      JSON.stringify(localSaveData()),
     );
   } catch {
     toast(
@@ -162,7 +248,7 @@ function home() {
   handResizeObserver?.disconnect();
   document.body.classList.remove("game-active");
   const saved = readSave();
-  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br>Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></section><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><div><div class="eyebrow">Pick a capsule</div><h2>Good things come in small games.</h2><p>Nine playable adaptations. One more game to discover.</p></div><span class="badge">English rules · online rooms</span></div><div class="save-import"><button class="text-button" data-import>Import a save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
+  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br> Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="hero-art-scene"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></div></section><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><h2 class="eyebrow">Pick a capsule</h2><div class="save-import"><button class="text-button" data-import>Import a save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
     .filter(
       (g) =>
         filter === "all" ||
@@ -230,10 +316,15 @@ function wizards() {
   );
 }
 function openSetup(id, setupMode, count) {
-  if (setupDraft.id !== id) setupDraft = { id, names: [] };
-  else modalContent.querySelectorAll('[name=player]').forEach((input, index) => {
-    setupDraft.names[index] = input.value;
-  });
+  if (setupDraft.id !== id) setupDraft = { id, names: [], bots: [] };
+  else {
+    modalContent.querySelectorAll('[name=player]').forEach((input, index) => {
+      setupDraft.names[index] = input.value;
+    });
+    modalContent.querySelectorAll('[name=controller]').forEach((input, index) => {
+      setupDraft.bots[index] = input.value === 'bot';
+    });
+  }
   const g = byId[id];
   setupMode = g.localPlay && setupMode !== "host" ? "local" : "host";
   selectedGame = id;
@@ -251,8 +342,8 @@ function openSetup(id, setupMode, count) {
             )
             .join(
               "",
-            )}</select></div><p class="form-note">Play locally or test every seat on one device. Switch players to make their moves; reveal private screens only for that player. Race games and simultaneous choices are taken in turn.</p><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div><label for="player-${i}">Player ${i + 1}${i === 0 && g.id === "bahamut" ? " · goes first" : ""}${i === 0 && g.id === "poiyone" ? " · parent" : ""}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"></div>`).join("")}</div>`
-        : `<div class="field"><label for="host-name">Your name</label><input id="host-name" name="host" value="Player 1" maxlength="24" required autocomplete="nickname"></div><p class="form-note">Host a room for ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players. Friends join with your code; start when everyone is connected. Keep this tab open. A direct connection may not work on restrictive networks.</p>`
+            )}</select></div><p class="form-note">Choose Human or Local bot for each seat. Keep at least one human. Bots play on this device without an account or API key. Switch between human players to make their moves.</p>${button("Fill other seats with bots", 'type="button" data-fill-bots', 'small ghost')}<p class="form-note">${esc(botNote(g.id))}</p><div class="name-grid">${Array.from({ length: count }, (_, i) => `<div><label for="player-${i}">Player ${i + 1}</label><input id="player-${i}" name="player" value="${esc(setupDraft.names[i] ?? `Player ${i + 1}`)}" maxlength="24" required autocomplete="off"><label for="controller-${i}">Control</label><select id="controller-${i}" name="controller"><option value="human">Human</option><option value="bot" ${setupDraft.bots[i] ? 'selected' : ''}>Local bot</option></select></div>`).join("")}</div>`
+        : `<div class="field"><label for="host-name">Your name</label><input id="host-name" name="host" value="Player 1" maxlength="24" required autocomplete="nickname"></div><p class="form-note">Host a room for ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players. Friends join with your code; start when everyone is connected. Opening players and parent roles are chosen randomly each match. Keep this tab open. A direct connection may not work on restrictive networks.</p>`
     }${button(setupMode === "local" ? "Start playing" : "Create room", 'type="submit"', "primary full")}</form>`,
     `${g.title} setup`,
   );
@@ -264,6 +355,9 @@ function openSetup(id, setupMode, count) {
     ?.addEventListener("change", (e) =>
       openSetup(id, "local", Number(e.target.value)),
     );
+  modalContent.querySelector('[data-fill-bots]')?.addEventListener('click', () => {
+    modalContent.querySelectorAll('[name=controller]').forEach((input, i) => { input.value = i === 0 ? 'human' : 'bot'; });
+  });
   modalContent.querySelector("#setup-form").onsubmit = async (e) => {
     e.preventDefault();
     if (setupMode === "local") {
@@ -272,7 +366,10 @@ function openSetup(id, setupMode, count) {
       );
       try {
         setupDraft.names = names;
-        startLocal(g, names);
+        const seats = [...e.target.querySelectorAll('[name=controller]')].flatMap((input, i) => input.value === 'bot' ? [i] : []);
+        if (seats.length === names.length) throw new Error('Keep at least one human player.');
+        setupDraft.bots = names.map((_, i) => seats.includes(i));
+        startLocal(g, names, seats);
         closeModal();
         focusGameControl();
       } catch (error) {
@@ -293,9 +390,11 @@ function openSetup(id, setupMode, count) {
     }
   };
 }
-function startLocal(g, names) {
+function startLocal(g, names, seats = []) {
   if (!g.localPlay) throw new Error("Create an online room to play this game.");
   const nextState = g.setup(names);
+  clearBotSession();
+  botSeats = normalizeBotSeats(seats, names.length);
   room?.close();
   room = null;
   mode = "local";
@@ -303,8 +402,13 @@ function startLocal(g, names) {
   state = nextState;
   snapshot = null;
   viewer = state.turn ?? state.parent ?? 0;
+  if (!g.actions(state, viewer).length) {
+    const activeSeat = state.players.findIndex((_, seat) => g.actions(state, seat).length);
+    if (activeSeat >= 0) viewer = activeSeat;
+  }
+  if (botSeats.includes(viewer)) viewer = state.players.findIndex((_, seat) => !botSeats.includes(seat));
   matchId = randomId();
-  covered = privacyKey(g, state, viewer) !== null;
+  covered = localPrivacyKey(g, state, viewer, botSeats) !== null;
   disconnected = "";
   revision = 0;
   save();
@@ -320,11 +424,15 @@ function restore() {
     mode = "local";
     game = byId[saved.gameId];
     state = saved.state;
+    clearBotSession();
+    botSeats = normalizeBotSeats(saved.botSeats, state.players.length);
+    botsPaused = saved.botsPaused === true;
     viewer = Math.max(
       0,
       Math.min(Number(saved.viewer) || 0, state.players.length - 1),
     );
-    covered = privacyKey(game, state, viewer) !== null;
+    if (botSeats.includes(viewer)) viewer = state.players.findIndex((_, seat) => !botSeats.includes(seat));
+    covered = localPrivacyKey(game, state, viewer, botSeats) !== null;
     matchId = randomId();
     snapshot = null;
     disconnected = "";
@@ -386,7 +494,7 @@ function wireRoom() {
         id: randomId(),
         message: "The table moved on. Please try your choice again.",
       };
-      broadcast();
+      broadcast(playerIndex);
       return;
     }
     try {
@@ -400,7 +508,7 @@ function wireRoom() {
         id: randomId(),
         message: error.message,
       };
-      broadcast();
+      broadcast(playerIndex);
     }
   });
   room.addEventListener("error", (e) => {
@@ -415,6 +523,7 @@ function wireRoom() {
   });
 }
 async function createRoom(g, name) {
+  clearBotSession();
   room?.close();
   state = null;
   snapshot = null;
@@ -440,7 +549,7 @@ async function createRoom(g, name) {
 }
 function openJoin(code = "") {
   openModal(
-    `<div class="dialog-icon">⌘</div><h2>Pull up a chair.</h2><p class="dialog-sub">Ask your host for the four-character room code.</p><form id="join-form"><div class="field"><label for="guest-name">Your name</label><input id="guest-name" maxlength="24" required value="Player" autocomplete="nickname"></div><div class="field"><label for="room-code">Room code</label><input id="room-code" maxlength="4" minlength="4" required value="${esc(code)}" placeholder="AB23" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.15em"></div><p class="form-note">The host must keep their room open. Reloaded guests can rejoin from the same browser tab. For talking games, use a separate call.</p>${button("Join room", 'type="submit"', "primary full")}</form>`,
+    `<div class="dialog-icon">⌘</div><h2>Pull up a chair.</h2><p class="dialog-sub">Ask your host for the four-character room code.</p><form id="join-form"><div class="field"><label for="guest-name">Your name</label><input id="guest-name" maxlength="24" required value="Player" autocomplete="nickname"></div><div class="field"><label for="room-code">Room code</label><input id="room-code" maxlength="4" minlength="4" required value="${esc(code)}" placeholder="AB23" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.15em"></div>${button("Join room", 'type="submit"', "primary full")}</form>`,
     "Join a room",
   );
   modalContent.querySelector("#join-form").onsubmit = async (e) => {
@@ -504,8 +613,9 @@ function renderLobby() {
     broadcast();
   });
 }
-function broadcast() {
+function broadcast(playerIndex = null) {
   if (!room?.isHost || !state) return;
+  const window = decisionKey(state);
   room.broadcast((i) => ({
     gameId: game.id,
     state: game.view(state, i),
@@ -513,10 +623,10 @@ function broadcast() {
     viewer: i,
     revision,
     matchId,
-    window: decisionKey(state),
+    window,
     seq: sequences[i] || 0,
     feedback: feedback[i] || null,
-  }));
+  }), playerIndex);
 }
 function localPayload() {
   return {
@@ -532,30 +642,36 @@ function historyMarkup(s, expanded = false) {
   return `<details class="log"><summary>Table history · ${s.log.length} ${s.log.length === 1 ? "event" : "events"}</summary><ol>${s.log.slice(-20).map(x => `<li>${esc(x)}</li>`).join("")}</ol></details>`;
 }
 function duelPlayersMarkup(s, network) {
-  const deciding = s.phase === "react" ? 1 - s.turn : s.turn;
+  const deciding = s.phase === "react"
+    ? s.players.flatMap((p, i) => i !== s.turn && p.life > 0 && p.books > 0 && !Object.hasOwn(s.cancelVotes ?? {}, i) ? [i] : [])
+    : [s.turn];
   const bookIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm0 0v13h14M3 18h16M14 3v7l-2-1-2 1V3"/></svg>';
   const cardsIcon = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="4" width="10" height="13" rx="1.5" transform="rotate(-12 12 10.5)"/><rect x="12" y="2" width="10" height="13" rx="1.5"/><path d="M16 6h3m-3 3h3M7 25v-7l-3-3a1.6 1.6 0 0 1 2.3-2.2L12 18h6l3-3a1.5 1.5 0 0 1 2.2 2L20 22v3M6 25h15"/></svg>';
-  return `<div class="duel-player-controls"><div class="duel-players" role="group" aria-label="${network ? "Player status" : "Choose a player"}">${s.players.map((p, i) => {
+  return `<div class="duel-player-controls"><div class="duel-players" data-player-count="${s.players.length}" role="group" aria-label="${network ? "Player status" : "Choose a player"}">${s.players.map((p, i) => {
     const selected = viewer === i;
     const handCount = p.handCount ?? p.hand.length;
-    const prompt = s.winner ? (p.life > 0 ? "Winner" : "Defeated")
-      : i !== deciding ? (i === s.turn ? "Turn · awaiting response" : "Waiting")
-      : s.phase === "react" ? "Respond · cancel or allow"
+    const prompt = p.life <= 0 ? "Eliminated"
+      : s.winner ? "Winner"
+      : s.phase === "react" && Object.hasOwn(s.cancelVotes ?? {}, i) ? "Vote submitted · private"
+      : !deciding.includes(i) ? (i === s.turn ? "Turn · awaiting response" : "Waiting")
+      : s.phase === "react" ? "Respond · private cancellation vote"
       : s.phase === "counter" ? "Respond · cancellation"
       : s.phase === "attack" ? "Turn · creature attack"
       : s.phase === "trim" ? "Turn · discard to five"
       : s.phase === "choice" ? "Turn · choose a card"
       : `Turn · ${s.plays} ${s.plays === 1 ? "play" : "plays"} left`;
-    const tag = network ? "div" : "button";
-    const seatHint = selected ? (network ? "You" : "Viewing") : (network ? "Opponent" : "Select player");
-    return `<${tag} class="player-status-card${selected ? " is-selected" : ""}${!s.winner && i === deciding ? " needs-action" : ""}" title="${esc(seatHint)}" ${network ? "" : `type="button" data-seat="${i}" aria-pressed="${selected}"`}><span class="player-name-row"><strong class="player-name">${esc(p.name)}</strong><span class="player-hearts" role="img" aria-label="${p.life} of 4 life"><span aria-hidden="true">${"♥".repeat(p.life)}<span class="heart-empty">${"♡".repeat(Math.max(0, 4 - p.life))}</span></span></span></span><span class="player-resources"><span role="img" title="Book" aria-label="${p.books} ${p.books === 1 ? "book" : "books"}">${bookIcon}<strong aria-hidden="true">${p.books}</strong></span><span role="img" title="Cards in hand" aria-label="${handCount} ${handCount === 1 ? "card" : "cards"} in hand">${cardsIcon}<strong aria-hidden="true">${handCount}</strong></span></span><span class="player-turn">${esc(prompt)}</span></${tag}>`;
+    const isBot = !network && botSeats.includes(i);
+    const tag = network || isBot ? "div" : "button";
+    const seatHint = isBot ? "Local bot" : selected ? (network ? "You" : "Viewing") : (network ? "Opponent" : "Select player");
+    return `<${tag} class="player-status-card${selected ? " is-selected" : ""}${!s.winner && deciding.includes(i) ? " needs-action" : ""}${p.life <= 0 ? " is-eliminated" : ""}" title="${esc(seatHint)}" ${network || isBot ? "" : `type="button" data-seat="${i}" aria-pressed="${selected}"`}><span class="player-name-row"><strong class="player-name">${esc(p.name)}${isBot ? ' · Bot' : ''}</strong><span class="player-hearts" role="img" aria-label="${p.life} of 4 life"><span aria-hidden="true">${"♥".repeat(p.life)}<span class="heart-empty">${"♡".repeat(Math.max(0, 4 - p.life))}</span></span></span></span><span class="player-resources"><span role="img" title="Book" aria-label="${p.books} ${p.books === 1 ? "book" : "books"}">${bookIcon}<strong aria-hidden="true">${p.books}</strong></span><span role="img" title="Cards in hand" aria-label="${handCount} ${handCount === 1 ? "card" : "cards"} in hand">${cardsIcon}<strong aria-hidden="true">${handCount}</strong></span></span><span class="player-turn">${esc(prompt)}</span></${tag}>`;
   }).join("")}</div></div>`;
 }
 function openGameMenu() {
   const s = mode === "local" ? localPayload().state : snapshot?.state;
   if (!s) return;
   const network = mode !== "local";
-  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${historyMarkup(s)}</div>`, "Game menu");
+  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${!network && botSeats.length ? `<section class="bot-menu-settings" aria-label="Bot settings">${botToolbarMarkup(true)}<p class="form-note">${esc(botNote(game.id))}</p></section>` : ""}${historyMarkup(s)}</div>`, "Game menu");
+  bindBotControls(modalContent);
   modalContent.querySelector('[data-menu-rules]').onclick = () => rules(game);
   modalContent.querySelector('[data-menu-export]')?.addEventListener('click', exportSave);
   modalContent.querySelector('[data-menu-copy]')?.addEventListener('click', copyInvite);
@@ -741,10 +857,12 @@ function actionMarkup(a, index) {
   return button(
     esc(a.label),
     `data-action="${index}"`,
-    a.id === "end" || a.id === "stop" ? "dark" : "",
+    a.id === "end" ? "dark end-turn" : a.id === "stop" ? "dark" : "",
   );
 }
 function renderGame() {
+  const previousBotCue = main.querySelector('.bot-cue p')?.textContent;
+  const hadBotHelp = Boolean(main.querySelector('.bot-help'));
   handResizeObserver?.disconnect();
   if (!game) return;
   if (modal.open && modalContent.querySelector('[data-hand-preview]')) {
@@ -774,10 +892,12 @@ function renderGame() {
   if (!payload) return;
   const s = payload.state,
     actions = payload.actions,
-    network = mode !== "local",
-    show = network || !covered || s.winner;
+    network = mode !== "local";
+  if (!network && localPrivacyKey(game, state, viewer, botSeats) === null) covered = false;
+  const show = network || !covered || s.winner;
   document.body.classList.add("game-active");
   const stats = game.describe(s, viewer);
+  const tabletop = game.id === "bahamut";
   const tables = show ? game.table(s, viewer) : [];
   const offline = network ? roster.filter((p) => !p.connected) : [];
   const usedActions = new Set();
@@ -789,17 +909,19 @@ function renderGame() {
   }).join("");
   const decidingWithHand = usedActions.size > 0;
   const spreadControl = hand ? button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost") : "";
-  const headerTools = !network && !covered && privacyKey(game, state, viewer) !== null ? button("Hide my screen", "data-hide", "small ghost") : "";
+  const headerTools = !network && !covered && localPrivacyKey(game, state, viewer, botSeats) !== null ? button("Hide my screen", "data-hide", "small ghost") : "";
   const headerControls = headerTools ? `<div class="status-tools">${headerTools}</div>` : "";
   const decisionActions = show && !disconnected ? actions.map((a, i) => {
-    if (usedActions.has(i)) return "";
+    if (usedActions.has(i) || (tabletop && a.id === "end")) return "";
     return a.id.startsWith("attack:") ? button(esc(a.label), `data-action="${i}"`, "dark") : actionMarkup(a, i);
   }).join("") : "";
   const decisionSignature = JSON.stringify([viewer, s.phase, actions.map(a => a.id)]);
   let decisionHand = "";
-  const resolving = tables.find(t => t.kind === "resolving");
+  let tableHand = "";
+  let primaryContext = "";
+  const moveContext = tables.find(t => t.kind === "resolving") || (s.winner ? tables.find(t => t.kind === "last-move") : null);
   const boardMarkup = tables.map((t, tableIndex) => {
-    if (t.kind === "discard" || t.kind === "resolving") return "";
+    if (["discard", "resolving", "last-move"].includes(t.kind)) return "";
     if (game.id === "bahamut" && t.kind === "player" && !t.cards.length) return "";
     const title = game.id === "bahamut" && t.kind === "player" ? `${s.players[tableIndex].name}’s creatures` : t.title;
     const heading = t.kind === "hand"
@@ -810,21 +932,31 @@ function renderGame() {
       : '<p class="empty">Nothing here yet.</p>';
     if (t.kind === "hand") {
       const markup = `<section class="board-section hand-area" data-section="hand" data-hand-expanded="${preferredHandLayout === "spread"}" tabindex="-1" aria-label="Your hand"><div class="hand-heading">${heading}<div class="hand-controls">${spreadControl}</div></div><div class="hand-scroll" id="hand-cards" role="region" aria-label="Hand cards · scroll sideways" tabindex="0"><div class="hand-track">${cards || '<p class="empty">Your hand is empty.</p>'}</div></div></section>`;
+      if (tabletop) { tableHand = markup; return ""; }
       if (decidingWithHand) { decisionHand = markup; return ""; }
       return markup;
     }
-    return `<section class="board-section" data-section="${esc(t.kind || "table")}">${heading}<div class="cards-row">${cards}</div></section>`;
+    const markup = `<section class="board-section" data-section="${esc(t.kind || "table")}">${heading}<div class="cards-row">${cards}</div></section>`;
+    if (tableIndex === 0 && ['split', 'mitsukaruta', 'henken'].includes(game.id) && !s.winner) {
+      primaryContext = markup;
+      return "";
+    }
+    return markup;
   }).join("");
-  const decisionsMarkup = show && !s.winner ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="Game decisions"><h3>${actions.length ? "Your move" : "Waiting for the other players"}</h3>${resolving ? `<div class="decision-context"><h4>${esc(resolving.title)}</h4>${resolving.cards.map(cardMarkup).join("")}</div>` : ""}<div class="actions-row">${disconnected ? '<p class="empty">Reconnect to continue.</p>' : (decisionActions || decidingWithHand) ? decisionActions : `<p class="empty">${network ? "Your screen updates when another player acts." : "Select the next player below and pass the device."}</p>`}</div>${decisionHand}</section>` : "";
+  const decisionsMarkup = show && (!s.winner || moveContext) && (!tabletop || moveContext || decisionActions || disconnected) ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="${s.winner ? "Final move" : "Game decisions"}"><h3>${s.winner ? "Final move" : actions.length ? "Your move" : "Waiting for the other players"}</h3>${primaryContext}${moveContext ? `<div class="decision-context" data-move-context><h4>${esc(moveContext.title)}</h4>${moveContext.cards.map(cardMarkup).join("")}${moveContext.description ? `<p class="move-summary">${esc(moveContext.description)}</p>` : ""}</div>` : ""}<div class="actions-row">${disconnected ? '<p class="empty">Reconnect to continue.</p>' : (decisionActions || decidingWithHand) ? decisionActions : network || s.winner ? "" : `<p class="empty">${botSeats.length ? 'Waiting for the next move. Bots play automatically; select another human seat if needed.' : 'Select the next player below and pass the device.'}</p>`}</div>${decisionHand}</section>` : "";
   const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
   const hasTurnHistory = stats.some(x => x.visual === "turn");
   const countersTag = visualSupplies ? "footer" : "div";
-  const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(x => {
+  const counterMarkup = x => {
     const control = x.visual === "discard" ? "discard" : x.visual === "turn" ? "history" : null;
     const tag = control ? "button" : "div";
     return `<${tag}${control ? ` type="button" data-${control} aria-haspopup="dialog"` : ""} class="score${x.visual ? " supply" : ""}">${supplyArt(x.visual, x.value)}<small>${esc(x.label)}</small><strong>${esc(x.value)}</strong></${tag}>`;
-  }).join("")}</${countersTag}>`;
-  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${headerControls}</div>${decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${game.id === "bahamut" ? duelPlayersMarkup(s, network) : !network ? `<div class="seat-row"><span>Players:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" data-seat="${i}">${esc(p.name)}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="game-board">${boardMarkup}</div>`}${visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
+  };
+  const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(counterMarkup).join("")}</${countersTag}>`;
+  const tableState = tabletop ? `<div class="table-state"><div class="score-row table-supplies resource-piles table-resources" aria-label="Game resources">${stats.filter(x => !["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${duelPlayersMarkup(s, network)}</div>` : "";
+  const endIndex = actions.findIndex(a => a.id === "end");
+  const handDock = tabletop && show ? `<footer class="hand-dock" aria-label="Your cards and turn controls"><div class="score-row table-supplies resource-piles hand-piles" aria-label="Deck and discard">${stats.filter(x => ["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${tableHand}<div class="turn-control">${!disconnected && endIndex >= 0 ? actionMarkup(actions[endIndex], endIndex) : ""}</div></footer>` : "";
+  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : "One device · saved on this device"}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Copy invite", "data-copy", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}${botPanelMarkup()}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark">${network ? "Private browser connection" : "✓ Progress saved"}</span></div>${headerControls}</div>${tabletop ? tableState : decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${tabletop ? "" : !network ? `<div class="seat-row"><span>Players:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" ${botSeats.includes(i) ? 'disabled aria-label="' + esc(p.name) + ' · Local bot"' : `data-seat="${i}"`}>${esc(p.name)}${botSeats.includes(i) ? ' · Bot' : ''}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? "Ready" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="${tabletop ? "battlefield" : "game-board"}">${tabletop ? decisionsMarkup + `<div class="game-board">${boardMarkup || '<p class="empty battlefield-empty">Play creatures to build your board.</p>'}</div>` : boardMarkup}</div>`}${tabletop ? handDock : visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
   bindHand(main.querySelector('.hand-scroll'), previousHandLayout);
   const currentInput = main.querySelector('[data-draft-action] input');
@@ -849,10 +981,13 @@ function renderGame() {
     heading.focus({ preventScroll: true });
   }
   const decisions = main.querySelector('[data-decisions]');
-  if (decisions && previousShell && previousDecision !== decisionSignature && !s.winner) {
-    const top = decisions.getBoundingClientRect().top;
+  const newBotHelp = !hadBotHelp && main.querySelector('.bot-help');
+  const newBotCue = botCue?.text && botCue.text !== previousBotCue;
+  const decisionTarget = newBotCue || newBotHelp || botCue ? main.querySelector('.bot-panel') : decisions;
+  if (decisionTarget && previousShell && (previousDecision !== decisionSignature || newBotCue || newBotHelp) && !s.winner) {
+    const top = decisionTarget.getBoundingClientRect().top;
     if (top < 0 || top > window.innerHeight / 2)
-      decisions.scrollIntoView({block: 'start', behavior: 'instant'});
+      decisionTarget.scrollIntoView({block: 'start', behavior: 'instant'});
   }
   main.querySelector('[data-game-home]')?.addEventListener('click', leave);
   main.querySelector('[data-game-menu]')?.addEventListener('click', openGameMenu);
@@ -867,7 +1002,7 @@ function renderGame() {
   });
   main.querySelector('[data-rematch]')?.addEventListener('click', () => {
     if (mode === 'local') {
-      startLocal(game, state.players.map(player => player.name));
+      startLocal(game, state.players.map(player => player.name), botSeats);
     } else if (mode === 'host') {
       if (!roster.every(player => player.connected)) {
         toast('Wait for disconnected players to rejoin before starting another round.');
@@ -896,8 +1031,9 @@ function renderGame() {
   main.querySelectorAll("[data-seat]").forEach(
     (b) =>
       (b.onclick = () => {
+        if (botSeats.includes(Number(b.dataset.seat))) return;
         viewer = Number(b.dataset.seat);
-        covered = privacyKey(game, state, viewer) !== null;
+        covered = localPrivacyKey(game, state, viewer, botSeats) !== null;
         save();
         renderGame();
       }),
@@ -925,6 +1061,21 @@ function renderGame() {
         );
       }),
   );
+  bindBotControls();
+}
+function applyLocalMove(packet, seat) {
+  const previous = state, previousViewer = viewer;
+  state = game.reduce(state, packet, seat);
+  revision++;
+  botWaiting = [];
+  if (!state.winner && !game.actions(state, viewer).length) {
+    const next = state.players.findIndex((_, i) => !botSeats.includes(i) && game.actions(state, i).length);
+    if (next >= 0) viewer = next;
+  }
+  covered = localPrivacyKey(game, state, viewer, botSeats) !== null &&
+    ((covered && viewer === previousViewer) || shouldCover(game, previous, previousViewer, state, viewer));
+  save();
+  renderGame();
 }
 function move(action, value) {
   try {
@@ -938,21 +1089,7 @@ function move(action, value) {
       seq: snapshot?.seq,
     };
     if (mode === "local") {
-      const previous = state, previousViewer = viewer;
-      state = game.reduce(state, packet, viewer);
-      revision++;
-      if (!state.winner && !game.actions(state, viewer).length) {
-        const next = state.players.findIndex(
-          (_, i) => game.actions(state, i).length,
-        );
-        if (next >= 0 && next !== viewer) {
-          viewer = next;
-          covered = true;
-        }
-      }
-      covered = shouldCover(game, previous, previousViewer, state, viewer);
-      save();
-      renderGame();
+      applyLocalMove(packet, viewer);
     } else {
       if (!room.sendAction(packet))
         toast("You are disconnected. Rejoin the room to continue.");
@@ -961,12 +1098,18 @@ function move(action, value) {
     toast(e.message);
   }
 }
-function exportSave() {
+async function exportSave() {
   if (!state || !game.localPlay) return;
+  if (isNative()) {
+    try {
+      await shareSave(`gachapan-${game.id}-save.json`, JSON.stringify(localSaveData(), null, 2));
+    } catch (error) { toast(`Could not share save: ${error.message}`); }
+    return;
+  }
   const blob = new Blob(
     [
       JSON.stringify(
-        { version: 1, gameId: game.id, state, viewer, savedAt: Date.now() },
+        localSaveData(),
         null,
         2,
       ),
@@ -983,12 +1126,9 @@ function exportSave() {
 }
 async function copyInvite() {
   if (!room) return;
-  const url = new URL(location.href);
-  url.hash = "";
-  url.search = "";
-  url.searchParams.set("room", room.roomCode || lastRoomCode);
+  const url = inviteURL(room.roomCode || lastRoomCode);
   try {
-    await navigator.clipboard.writeText(url.href);
+    await copyText(url.href);
     toast("Invite link copied.");
   } catch {
     openModal(
@@ -1014,6 +1154,7 @@ function leave() {
 }
 function goHome() {
   save();
+  clearBotSession();
   room?.close();
   room = null;
   state = null;
@@ -1108,3 +1249,22 @@ setInterval(() => {
 home();
 const invite = new URLSearchParams(location.search).get("room");
 if (invite) openJoin(invite);
+setupNative({
+  onBack() {
+    if (modal.open) closeModal();
+    else if (state || room) leave();
+    else minimizeApp().catch(error => toast(error.message));
+  },
+  onBackground() {
+    if (!state) return;
+    save();
+    covered = mode === "local" && localPrivacyKey(game, state, viewer, botSeats) !== null;
+    closeModal();
+    renderGame();
+  },
+  onRoom(code) {
+    // A link must never silently replace an active table.
+    if (state || room) toast(`Room ${code}: leave your current table, then choose Join a room.`);
+    else openJoin(code);
+  },
+}).catch(error => toast(`App integration unavailable: ${error.message}`));

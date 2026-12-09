@@ -308,7 +308,8 @@ export const pakumogu = {
       deck = shuffle(foods.map((_, i) => i)),
       n = Math.floor(deck.length / names.length);
     s.hands = names.map(() => deck.splice(0, n));
-    s.prompt = s.hands[0].pop();
+    s.turn = Math.floor(Math.random() * names.length);
+    s.prompt = s.hands[s.turn].pop();
     s.phase = "perform";
     s.failed = [];
     s.claimed = [];
@@ -672,6 +673,7 @@ export const poiyone = {
   ],
   setup(names) {
     const s = base(names, "poiyone", 2, 6);
+    s.parent = Math.floor(Math.random() * names.length);
     s.objects = shuffle(objects).slice(0, names.length + 1);
     s.assignments = {};
     s.guesses = {};
@@ -681,7 +683,7 @@ export const poiyone = {
   },
   actions(s, p) {
     if (s.winner) return [];
-    if (s.phase === "assign" && p === 0) {
+    if (s.phase === "assign" && p === (s.parent ?? 0)) {
       const used = Object.values(s.assignments);
       return s.objects.flatMap(([title, icon], i) =>
         !used.includes(i)
@@ -697,7 +699,7 @@ export const poiyone = {
           : [],
       );
     }
-    if (s.phase === "guess" && p !== 0) {
+    if (s.phase === "guess" && p !== (s.parent ?? 0)) {
       const used = Object.values(s.guesses);
       return s.objects.flatMap(([title, icon], i) =>
         !used.includes(i) && s.occupied.includes(i)
@@ -744,7 +746,7 @@ export const poiyone = {
   },
   view(s, p) {
     const v = clone(s);
-    if (p !== 0 && s.phase !== "result") v.assignments = {};
+    if (p !== (s.parent ?? 0) && s.phase !== "result") v.assignments = {};
     return v;
   },
   status(s) {
@@ -752,12 +754,12 @@ export const poiyone = {
       ? s.winner.startsWith("Everyone")
         ? "Everyone wins!"
         : "Not quite. Compare the associations and try again."
-      : `${s.phase === "assign" ? "Parent: secretly assign" : "Children: discuss and guess"} ${s.players[s.target]?.name}’s object.`;
+      : `${s.phase === "assign" ? `${s.players[s.parent ?? 0].name} (parent): secretly assign` : "Children: discuss and guess"} ${s.players[s.target]?.name}’s object.`;
   },
   describe(s) {
     return [
       { label: "Mode", value: "Cooperative short game" },
-      { label: "Parent", value: s.players[0].name },
+      { label: "Parent", value: s.players[s.parent ?? 0].name },
     ];
   },
   result(s) {

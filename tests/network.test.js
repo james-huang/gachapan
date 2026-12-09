@@ -28,7 +28,7 @@ class Channel extends EventEmitter {
   }
 }
 
-function harness(t, { openError } = {}) {
+function harness(t, { openError, roomOptions = {} } = {}) {
   const endpoints = new Map();
   const peers = [];
   const wires = [];
@@ -52,8 +52,9 @@ function harness(t, { openError } = {}) {
   });
 
   class Peer extends EventEmitter {
-    constructor(id) {
+    constructor(id, options) {
       super();
+      this.options = typeof id === "string" ? options : id;
       this.id = typeof id === "string" ? id : `guest-${++count}`;
       this.connections = new Set();
       peers.push(this);
@@ -97,7 +98,7 @@ function harness(t, { openError } = {}) {
   }
 
   const makeRoom = () => {
-    const room = new NetworkRoom({ getPeer: async () => Peer });
+    const room = new NetworkRoom({ getPeer: async () => Peer, ...roomOptions });
     t.after(() => room.close());
     return room;
   };
@@ -121,6 +122,58 @@ test("normalizes room codes and cleans up player names", () => {
   assert.equal(sanitizePlayerName("  A\nB\u202e "), "AB");
   assert.equal(sanitizePlayerName("\u0000"), "Player");
   assert.equal(sanitizePlayerName("🐈".repeat(40)), "🐈".repeat(24));
+});
+
+test("loads TURN once per room attempt, including code collisions", async (t) => {
+  let requests = 0, opens = 0;
+  const iceServers = [{ urls: "turns:turn.cloudflare.com:443?transport=tcp", username: "temporary", credential: "temporary-password" }];
+  const { host, peers } = harness(t, {
+    openError: () => opens++ === 0 ? { type: "unavailable-id" } : null,
+    roomOptions: { getIceServers: async () => { requests++; return iceServers; }, iceTransportPolicy: "relay" },
+  });
+  await host.host("Host");
+  assert.equal(requests, 1);
+  assert.equal(peers.length, 2);
+  assert.deepEqual(peers[1].options.config, { iceServers, iceTransportPolicy: "relay" });
+});
+
+test("closing while TURN credentials load cannot create a stale peer", async (t) => {
+  let resolve;
+  const { host, peers } = harness(t, {
+    roomOptions: { getIceServers: () => new Promise(done => { resolve = done; }) },
+  });
+  const pending = host.host("Host");
+  host.close();
+  resolve([{ urls: "stun:stun.l.google.com:19302" }]);
+  await assert.rejects(pending, /canceled/);
+  assert.equal(peers.length, 0);
+});
+
+test("forced relay fails clearly when no TURN service is available", async (t) => {
+  const { host, peers } = harness(t, { roomOptions: { iceTransportPolicy: "relay" } });
+  await assert.rejects(host.host("Host"), /requires a configured/);
+  assert.equal(peers.length, 0);
+});
+
+test("a rejected move can refresh only its sender without broadcasting to the room", async (t) => {
+  const { host, join, wires } = harness(t);
+  const { code } = await host.host("Host");
+  const first = await join(code, "First");
+  await join(code, "Second");
+  const received = once(first, "state");
+  const requestedSeats = [];
+  let hostUpdates = 0;
+  host.addEventListener("state", () => hostUpdates++);
+  host.broadcast(index => {
+    requestedSeats.push(index);
+    return { viewer: index, feedback: "Try again" };
+  }, 1);
+  assert.equal((await received)[0].detail.feedback, "Try again");
+  assert.deepEqual(requestedSeats, [1]);
+  assert.equal(hostUpdates, 0);
+  assert.deepEqual(wires.map(packets => packets.map(JSON.parse).filter(p => p.type === "state").length), [0, 1, 0, 0]);
+  host.broadcast(index => ({ viewer: index }), 0);
+  assert.equal(hostUpdates, 1);
 });
 
 test("retries occupied codes without disturbing the existing room", async (t) => {
@@ -255,6 +308,61 @@ test("reserves disconnected seats and accepts reconnects after the room locks", 
   host.close();
   assert.equal((await disconnect)[0].detail.code, code);
   assert.equal(rejoined.playerIndex, null);
+});
+
+test("native guests recover a locked seat after losing WebView session storage", async (t) => {
+  const originals = new Map(['Capacitor', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const persistent = new Map();
+  const platform = {isNativePlatform: () => true};
+  Object.defineProperty(globalThis, 'Capacitor', {configurable:true,value:platform});
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true,value:{
+    getItem:key => persistent.get(key), setItem:(key,value) => persistent.set(key,value),
+  }});
+  t.after(() => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis,key,descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const {host,join} = harness(t);
+  const {code} = await host.host('Host');
+  const native = await join(code,'Native',new Map());
+  host.lock();
+  native.close();
+  const rejoined = await join(code,'Changed name',new Map());
+  assert.equal(rejoined.playerIndex,1);
+  assert.deepEqual(host.peers[1],{name:'Native',index:1,connected:true});
+  rejoined.close();
+  // A fresh browser tab must never inherit the installed app's credential.
+  platform.isNativePlatform = () => false;
+  await assert.rejects(join(code,'Browser',new Map()),/already started/);
+});
+
+test("native guests preserve an existing browser-session credential when upgrading", async (t) => {
+  const originals = new Map(['Capacitor', 'localStorage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
+  const platform = {isNativePlatform: () => false};
+  const persistent = new Map();
+  Object.defineProperty(globalThis,'Capacitor',{configurable:true,value:platform});
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
+    getItem:key => persistent.get(key), setItem:(key,value) => persistent.set(key,value),
+  }});
+  t.after(() => {
+    for (const [key,descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis,key,descriptor);
+      else delete globalThis[key];
+    }
+  });
+  const {host,join} = harness(t);
+  const {code} = await host.host('Host');
+  const existing = new Map();
+  const first = await join(code,'Native',existing);
+  host.lock(); first.close();
+  platform.isNativePlatform = () => true;
+  const migrated = await join(code,'Native',existing);
+  assert.equal(migrated.playerIndex,1);
+  migrated.close();
+  const cold = await join(code,'Native',new Map());
+  assert.equal(cold.playerIndex,1);
 });
 
 test("replacing an active connection preserves the seat and disables the old connection", async (t) => {

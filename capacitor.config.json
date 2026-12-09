@@ -1,0 +1,23 @@
+{
+  "appId": "com.gachapan.arcade",
+  "appName": "Gachapan",
+  "webDir": "dist",
+  "backgroundColor": "#e7f3f6",
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile",
+    "scheme": "App"
+  },
+  "android": {
+    "backgroundColor": "#e7f3f6",
+    "minWebViewVersion": 105,
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
+    }
+  }
+}

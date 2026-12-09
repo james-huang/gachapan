@@ -9,7 +9,7 @@ function deckReference() {
   return `<section class="rules-deck" aria-labelledby="bahamut-deck">
     <div class="eyebrow">Card reference</div>
     <h3 id="bahamut-deck">The whole deck</h3>
-    <p>16 unique cards · one copy of each. Browse every card and its effect.</p>
+    <p>16 card types · one copy each for 2 players, two copies each for 3–4. Browse every card and its effect.</p>
     <div class="rules-deck-grid">${Object.values(cards).map(item => `<article class="hand-card is-focused rules-deck-card ${escapeText(item.type.toLowerCase())}" aria-label="${escapeText(item.type)} card">
       <div class="hand-card-art">${cardArt('bahamut', item)}</div>
       <h4><strong>${escapeText(item.title)}</strong></h4>
@@ -38,7 +38,7 @@ export function rulesVisuals(id) {
         ${arrow}
         ${outcome('On your table', 'Hungry Bahamut is now in play.', 'rule-safe')}
       </div>
-      <p class="rule-scene-note">At the start of your next turn, and each of your turns after that, it deals 4 damage.</p>
+      <p class="rule-scene-note">At the start of your next turn, and each of your turns after that, it deals 4 damage to every opponent simultaneously.</p>
     </article>
     <article class="rule-scene">
       <h4>The Goblin sends damage back</h4>
@@ -49,7 +49,7 @@ export function rulesVisuals(id) {
         ${arrow}
         ${outcome('Opponent takes 2', 'The damage is redirected.', 'rule-hit')}
       </div>
-      <p class="rule-scene-note">The Goblin stays on your table and keeps redirecting damage. Its protection is not used up.</p>
+      <p class="rule-scene-note">The Goblin stays on your table and keeps redirecting damage. Its protection is not used up. Damage returns to its source once; extra Goblins do not multiply it.</p>
       <h4 class="rule-exception">Hungry Bahamut gets through</h4>
       <div class="rule-flow">
         ${card('bahamut', 'Opponent attacks for 4')}

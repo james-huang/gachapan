@@ -1,15 +1,31 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {privacyKey,shouldCover} from '../js/privacy.js';
+import {privacyKey,localPrivacyKey,shouldCover} from '../js/privacy.js';
 import {resultMarkup} from '../js/result.js';
 import {namesValid} from '../js/utils.js';
 import {pakumogu,poiyone,henken} from '../games/party.js';
 import jelly from '../games/jelly.js';
 import split from '../games/split.js';
 import bahamut from '../games/bahamut.js';
+import {games} from '../js/catalog.js';
+
+test('one human playing bots needs no privacy curtain, while mixed human tables still protect hands',()=>{
+ for(const game of games){
+  const names=['Ada','Bo','Cam'].slice(0,Math.max(2,game.players[0]));
+  const state=game.setup(names);
+  const bots=names.map((_,i)=>i).slice(1);
+  for(let viewer=0;viewer<names.length;viewer++)
+   assert.equal(localPrivacyKey(game,state,viewer,bots),null,game.id);
+ }
+ const state=bahamut.setup(['Ada','Bo','Cam']);
+ assert.notEqual(localPrivacyKey(bahamut,state,0,[2]),null);
+ assert.notEqual(localPrivacyKey(bahamut,state,1,[2]),null);
+ assert.equal(localPrivacyKey(bahamut,state,0,[]),privacyKey(bahamut,state,0));
+});
 
 test('Bahamut reports zero life and filtered hand counts and only offers affordable reactions',()=>{
  const s=bahamut.setup(['A','B']);
+ s.turn=0;
  s.players[1].life=0;
  s.players[1].books=1;
  s.players[1].hand=s.players[1].hand.slice(0,1);
@@ -20,7 +36,9 @@ test('Bahamut reports zero life and filtered hand counts and only offers afforda
  s.resolving='knife';
  s.players[1].books=0;
  assert.equal(bahamut.status(s,1),'B: let Flying Knife resolve.');
- assert.deepEqual(bahamut.actions(s,1).map(a=>a.id),['allow']);
+ assert.deepEqual(bahamut.actions(s,1),[]);
+ s.players[1].life=4;
+ assert.deepEqual(bahamut.actions(s,1),[]);
  s.phase='counter';
  s.players[0].books=1;
  assert.equal(bahamut.status(s,0),'A: accept cancellation.');
@@ -29,6 +47,7 @@ test('Bahamut reports zero life and filtered hand counts and only offers afforda
 
 test('Bahamut hand cards connect to legal moves without duplicating choices from other piles',()=>{
  const s=bahamut.setup(['A','B']);
+ s.turn=0;
  s.players[0].hand=['bahamut','baby','knife','summon','glasses'];
  const clickable=()=>{
   const actions=bahamut.actions(s,0);
@@ -56,6 +75,7 @@ test('Bahamut hand cards connect to legal moves without duplicating choices from
 
 test('public boards remain visible while private ballots and new food prompts are protected',()=>{
  const s=pakumogu.setup(['A','B','C']);
+ s.turn=0;
  assert.notEqual(privacyKey(pakumogu,s,0),null);
  const guess=pakumogu.reduce(s,{id:'ready'},0);
  assert.equal(privacyKey(pakumogu,guess,1),null);
@@ -82,6 +102,7 @@ test('Pakumogu ends with no stale private prompt or extra mime instruction',()=>
 
 test('cooperative losses have neutral feedback and local or host rematch controls',()=>{
  let s=poiyone.setup(['A','B']);
+ s.parent=0;
  for(const a of ['assign:0','assign:1'])s=poiyone.reduce(s,{id:a},0);
  for(const a of ['guess:1','guess:0'])s=poiyone.reduce(s,{id:a},1);
  const local=resultMarkup(poiyone,s);

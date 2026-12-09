@@ -182,11 +182,11 @@ nav a {
   max-width: 1220px;
   margin: auto;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) 280px;
   align-items: center;
-  min-height: 590px;
-  padding: 56px 0 42px;
-  gap: 40px;
+  min-height: 0;
+  padding: 28px 0 24px;
+  gap: 24px;
 }
 .eyebrow {
   font-size: 0.78rem;
@@ -204,15 +204,24 @@ nav a {
   height: 2px;
   background: currentColor;
 }
+.hero h1 {
+  font-size: clamp(2.25rem, 3.8vw, 3.25rem);
+}
+.hero h1 br {
+  display: none;
+}
+.hero .eyebrow {
+  margin-bottom: 14px;
+}
 .hero h1 .accent {
   color: #d85c4f;
   position: relative;
 }
 .hero-copy > p {
-  max-width: 460px;
-  font-size: 1.08rem;
+  max-width: 550px;
+  font-size: 1rem;
   color: var(--muted);
-  margin: 25px 0 28px;
+  margin: 14px 0 18px;
 }
 .hero-actions {
   display: flex;
@@ -222,7 +231,8 @@ nav a {
 .hero-notes {
   display: flex;
   gap: 20px;
-  margin-top: 25px;
+  margin-top: 16px;
+  flex-wrap: wrap;
   font-size: 0.82rem;
   color: var(--muted);
 }
@@ -233,9 +243,19 @@ nav a {
 }
 .hero-art {
   position: relative;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+.hero-art-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 440px;
   height: 440px;
   display: grid;
   place-items: center;
+  transform: translate(-50%, -50%) scale(0.52);
   isolation: isolate;
 }
 .orbit {
@@ -352,32 +372,22 @@ nav a {
 .collection {
   max-width: 1220px;
   margin: auto;
-  padding: 56px 0 64px;
+  padding: 12px 0 64px;
 }
 .section-heading {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 26px;
+  gap: 16px;
+  margin-bottom: 8px;
 }
-.section-heading p {
-  color: var(--muted);
-  font-size: 0.95rem;
-  margin-top: 8px;
-}
-.badge {
-  border: 1px solid #a9bdc2;
-  border-radius: 30px;
-  padding: 7px 12px;
-  font-size: 0.75rem;
-  white-space: nowrap;
-  background: #edf6f6;
+.section-heading .eyebrow {
+  margin: 0;
 }
 .filters {
   display: flex;
   gap: 10px;
-  margin: 18px 0 25px;
+  margin: 8px 0 18px;
   flex-wrap: wrap;
 }
 .filter {
@@ -636,6 +646,9 @@ select {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+#setup-form > .name-grid + .button {
+  margin-top: 20px;
 }
 .mode-tabs {
   display: grid;
@@ -1090,14 +1103,6 @@ select {
 .victory {
   animation: pop 0.2s ease-out;
 }
-@media (min-width: 1500px) {
-  .hero {
-    min-height: 660px;
-  }
-  .hero-art {
-    transform: scale(1.07);
-  }
-}
 @media (max-width: 1330px) {
   .hero,
   .collection {
@@ -1108,11 +1113,7 @@ select {
 @media (max-width: 1000px) {
   .hero {
     gap: 15px;
-    min-height: 540px;
-  }
-  .hero-art {
-    transform: scale(0.85);
-    transform-origin: center center;
+    min-height: 0;
   }
   .hero-copy > p {
     font-size: 1rem;
@@ -1164,22 +1165,23 @@ select {
   .hero {
     grid-template-columns: 1fr;
     gap: 0;
-    padding: 38px 0 20px;
+    padding: 26px 0 20px;
     margin: 0 24px;
     min-height: auto;
   }
+  .hero h1 br {
+    display: inline;
+  }
   .hero h1 {
-    font-size: 3.6rem;
+    font-size: clamp(2.25rem, 9vw, 3rem);
     max-width: 500px;
   }
   .hero-copy > p {
-    margin: 20px 0 24px;
+    margin: 12px 0 16px;
     max-width: 460px;
   }
   .hero-art {
-    height: 365px;
-    transform: scale(0.82);
-    margin: -15px 0 -20px;
+    display: none;
   }
   .orbit {
     width: 370px;
@@ -1190,21 +1192,11 @@ select {
     top: 10px;
   }
   .hero-notes {
-    margin-top: 21px;
+    margin-top: 14px;
   }
   .collection {
     margin: 0 20px;
-    padding: 34px 0 45px;
-  }
-  .section-heading {
-    align-items: flex-start;
-    gap: 10px;
-  }
-  .section-heading h2 {
-    font-size: 1.9rem;
-  }
-  .badge {
-    display: none;
+    padding: 12px 0 45px;
   }
   .game-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -1346,14 +1338,6 @@ select {
   }
 }
 @media (max-width: 400px) {
-  .hero h1 {
-    font-size: 3.2rem;
-  }
-  .hero-art {
-    transform: scale(0.75);
-    margin-left: -15px;
-    margin-right: -15px;
-  }
   .game-grid {
     gap: 12px;
   }

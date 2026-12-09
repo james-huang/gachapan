@@ -60,7 +60,7 @@ export const game = {
         score: 0,
         bank: [],
       })),
-      turn: 0,
+      turn: Math.floor(Math.random() * names.length),
       deck,
       current: deck.pop(),
       run: [],

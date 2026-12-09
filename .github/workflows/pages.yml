@@ -24,6 +24,8 @@ jobs:
         run: npm test
       - name: Build the static site
         run: npm run build
+        env:
+          GACHAPAN_TURN_URL: ${{ vars.GACHAPAN_TURN_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gachapan-turn",
+  "main": "index.js",
+  "compatibility_date": "2026-12-06",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGINS": "https://gachapan.com,https://www.gachapan.com,http://localhost:4173,http://127.0.0.1:4173,https://localhost,capacitor://localhost"
+  },
+  "ratelimits": [{
+    "name": "TURN_RATE_LIMITER",
+    "namespace_id": "617203",
+    "simple": { "limit": 20, "period": 60 }
+  }]
+}

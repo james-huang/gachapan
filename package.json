@@ -6,10 +6,43 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test",
+    "audit:network": "node scripts/audit-network.mjs",
+    "turn:login": "npx --yes wrangler@4.171.0 login --scopes account:read user:read workers_scripts:write",
+    "turn:deploy": "npx --yes wrangler@4.171.0 deploy --config workers/turn/wrangler.jsonc",
+    "turn:dev": "npx --yes wrangler@4.171.0 dev --config workers/turn/wrangler.jsonc",
     "build": "node scripts/build.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "mobile:sync": "npm run build && cap sync",
+    "mobile:ios": "npm run mobile:sync && cap open ios",
+    "mobile:android": "npm run mobile:sync && cap open android",
+    "build:android": "npm run mobile:sync && node scripts/build-native.mjs android",
+    "build:ios": "npm run mobile:sync && node scripts/build-native.mjs ios",
+    "test:mobile": "playwright test",
+    "test:android": "node scripts/android-smoke.mjs",
+    "test:android:bots": "node scripts/android-bots.mjs",
+    "mobile:assets": "node scripts/mobile-assets.mjs",
+    "test:android:online": "node scripts/android-online.mjs",
+    "test:ios": "node scripts/ios-smoke.mjs",
+    "test:cross-platform": "node scripts/cross-platform.mjs",
+    "test:ios:bots": "node scripts/ios-bots.mjs"
   },
   "engines": {
     "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/clipboard": "8.0.1",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/share": "8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "@playwright/test": "1.58.2"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
   }
 }
