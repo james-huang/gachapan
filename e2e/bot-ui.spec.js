@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {games} from '../js/catalog.js';
+import {confirmTableChange} from '../scripts/table-change-driver.mjs';
 
 for (const platform of ['web', 'native-ios', 'native-android']) {
 test.describe(platform, () => {
@@ -15,6 +16,7 @@ test('all nine solo bot tables stay revealed and retain menu pause controls afte
     await page.locator(`[data-play="${game.id}"]`).tap();
     await page.locator('[data-fill-bots]').tap();
     await page.locator('#setup-form button[type=submit]').tap();
+    await confirmTableChange(page);
     await expect(page.locator('[data-game]')).toHaveAttribute('data-game',game.id);
     await expect(page.locator('[data-reveal], [data-hide]')).toHaveCount(0);
     await expect(page.locator('#main .bot-toolbar')).toBeHidden();

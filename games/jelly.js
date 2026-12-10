@@ -92,7 +92,9 @@ export const game = {
     validate(game, state, a, p);
     const s = clone(state);
     if (a.id === "stop") {
-      log(s, `${s.players[p].name} banks ${s.run.length} cards.`);
+      const count = s.run.length;
+      log(s, count ? `${s.players[p].name} banks ${count} ${count === 1 ? "card" : "cards"}.`
+        : `${s.players[p].name} passes without taking a card.`);
       bank(s);
       if (!s.winner) {
         s.turn = (s.turn + 1) % s.players.length;
@@ -106,7 +108,8 @@ export const game = {
         finish(s);
         log(s, "The rainbow appears. Final scoring!");
       } else if (s.run.includes(s.current)) {
-        log(s, `${s.players[p].name} busts on ${card(s.current).title}.`);
+        const count = s.run.length;
+        log(s, `${s.players[p].name} busts on ${card(s.current).title} and loses ${count} ${count === 1 ? "card" : "cards"}.`);
         s.discard.push(...s.run);
         s.run = [];
         s.turn = (s.turn + 1) % s.players.length;
@@ -143,10 +146,10 @@ export const game = {
       { title: `Current run · ${s.run.length} ${s.run.length === 1 ? "card" : "cards"} at risk`, cards: s.run.map(card) },
       ...s.players.map((p) => ({
         title: p.name + " · banked colors",
-        cards: [...new Set(p.bank)].map((id) => ({
-          ...card(id),
-          text: p.bank.filter((x) => x === id).length + " cards",
-        })),
+        cards: [...new Set(p.bank)].map((id) => {
+          const count = p.bank.filter((x) => x === id).length;
+          return { ...card(id), text: `${count} ${count === 1 ? "card" : "cards"}` };
+        }),
       })),
     ];
   },

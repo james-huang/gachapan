@@ -152,9 +152,9 @@ const scoreDesc = (s) =>
   s.players.map((p) => ({ label: p.name, value: p.score + (p.score === 1 ? " point" : " points") }));
 const nameActs = (s, prefix, exclude = -1) =>
   s.players.flatMap((p, i) => (i !== exclude ? [act(prefix + i, p.name)] : []));
-function voteActions(s, p) {
+function voteActions(s, p, yes = "Approve", no = "Reject") {
   return s.votes[p] === undefined
-    ? [act("yes", "Approve"), act("no", "Reject")]
+    ? [act("yes", yes), act("no", no)]
     : [];
 }
 function newRhyme(s) {
@@ -199,7 +199,7 @@ export const rhyme = {
   actions(s, p) {
     if (s.winner) return [];
     if (s.phase === "vote")
-      return p !== s.claim.player ? voteActions(s, p) : [];
+      return p !== s.claim.player ? voteActions(s, p, "Accept performance", "Reject performance") : [];
     return [
       ...s.board.map((c, i) =>
         act("claim:" + i, "Perform with “" + c.title + "”", { card: c }),
@@ -255,12 +255,15 @@ export const rhyme = {
     v.votes = Object.fromEntries(Object.keys(v.votes).map((k) => [k, null]));
     return v;
   },
-  status(s) {
-    return s.winner
-      ? `${s.winner} wins!`
-      : s.phase === "vote"
-        ? `${s.players[s.claim.player].name} performs with “${s.board[s.claim.index].title}”. Theme: ${s.theme}. Everyone else: judge the rhyme and theme.`
-        : `Theme: ${s.theme} · choose a word and perform.`;
+  status(s, p) {
+    if (s.winner) return `${s.winner} wins!`;
+    if (s.phase !== "vote") return `Theme: ${s.theme} · choose a word and perform.`;
+    const word = s.board[s.claim.index].title;
+    const remaining = s.players.length - 1 - Object.keys(s.votes).length;
+    const waiting = `Waiting for ${remaining} more ${remaining === 1 ? "judgment" : "judgments"}.`;
+    if (p === s.claim.player) return `Perform with “${word}”. Theme: ${s.theme}. ${waiting}`;
+    if (Object.hasOwn(s.votes, p)) return `Judgment submitted for “${word}”. ${waiting}`;
+    return `${s.players[s.claim.player].name} performs with “${word}”. Theme: ${s.theme}. Judge the rhyme and theme.`;
   },
   describe: scoreDesc,
   table(s, p = 0) {
@@ -484,12 +487,14 @@ export const henken = {
       );
     return v;
   },
-  status(s) {
-    return s.winner
-      ? `${s.winner} wins!`
-      : s.phase === "vote"
-        ? s.prompt
-        : "Reveal! Matching pointers and volunteers score.";
+  status(s, p) {
+    if (s.winner) return `${s.winner} wins!`;
+    if (s.phase !== "vote") return "Reveal! Matching pointers and volunteers score.";
+    if (Object.hasOwn(s.ballots, p)) {
+      const remaining = s.players.length - Object.keys(s.ballots).length;
+      return `Choice submitted. Waiting for ${remaining} other ${remaining === 1 ? "player" : "players"}.`;
+    }
+    return s.prompt;
   },
   describe: scoreDesc,
   table(s) {
@@ -557,7 +562,8 @@ export const taboo = {
     if (s.winner) return [];
     if (s.phase === "vote")
       return s.case.type === "flag" || p !== s.case.target
-        ? voteActions(s, p)
+        ? voteActions(s, p, ...(s.case.type === "flag"
+          ? ["Taboo was broken", "No breach"] : ["Correct guess", "Incorrect guess"]))
         : [];
     return [
       ...nameActs(s, "flag:", p)
@@ -636,12 +642,19 @@ export const taboo = {
     delete v.startedAt;
     return v;
   },
-  status(s) {
-    return s.winner
-      ? `${s.winner} wins!`
-      : s.phase === "vote"
-        ? `${s.players[s.case.target].name}: ${s.case.type === "challenge" ? "says their taboo guess aloud. Is it correct?" : "was flagged. Was their taboo broken?"}`
-        : "Talk freely. Your own taboo is hidden. The clock runs quietly.";
+  status(s, p) {
+    if (s.winner) return `${s.winner} wins!`;
+    if (s.phase === "vote") {
+      const who = s.players[s.case.target].name;
+      const remaining = s.players.length - (s.case.type === "challenge" ? 1 : 0) - Object.keys(s.votes).length;
+      const waiting = `Waiting for ${remaining} more ${remaining === 1 ? "judgment" : "judgments"}.`;
+      if (s.case.type === "challenge" && p === s.case.target) return `Your taboo guess is being judged. ${waiting}`;
+      if (Object.hasOwn(s.votes, p)) return `Judgment submitted for ${s.case.type === "challenge" ? `${who}’s guess` : `the flag on ${who}`}. ${waiting}`;
+      return `${who}: ${s.case.type === "challenge" ? "says their taboo guess aloud. Is it correct?" : "was flagged. Was their taboo broken?"}`;
+    }
+    return s.players[p]?.out
+      ? "You’re eliminated, but can still talk, flag breaches and judge. Your taboo is revealed."
+      : "Talk freely. Your own taboo is hidden. The clock runs quietly.";
   },
   describe(s) {
     return s.players.map((p) => ({
@@ -652,7 +665,9 @@ export const taboo = {
   table(s, p) {
     return [
       {
-        title: "Everyone else’s taboos · never read yours",
+        title: s.winner ? "All taboos · revealed"
+          : s.players[p]?.out ? "Taboos · your eliminated seat is revealed"
+          : "Everyone else’s taboos · keep your own hidden",
         cards: s.players.map((pl, i) => ({
           title: pl.name,
           icon: i === p ? "🙈" : "🤫",
@@ -757,12 +772,15 @@ export const poiyone = {
     if (p !== (s.parent ?? 0) && s.phase !== "result") v.assignments = {};
     return v;
   },
-  status(s) {
-    return s.phase === "result"
-      ? s.winner.startsWith("Everyone")
-        ? "Everyone wins!"
-        : "Not quite. Compare the associations and try again."
-      : `${s.phase === "assign" ? `${s.players[s.parent ?? 0].name} (parent): secretly assign` : "Children: discuss and guess"} ${s.players[s.target]?.name}’s object.`;
+  status(s, p) {
+    if (s.phase === "result") return s.winner.startsWith("Everyone")
+      ? "Everyone wins!" : "Not quite. Compare the associations and try again.";
+    const parent = s.players[s.parent ?? 0].name;
+    const step = `${s.target + 1} of ${s.players.length}`;
+    const target = s.players[s.target].name;
+    return s.phase === "assign"
+      ? `${parent} (parent) · ${step}: secretly choose ${target}’s object.`
+      : `${p === (s.parent ?? 0) ? "Parent: give no hints. Children" : "Discuss together"} · ${step}: what did ${parent} choose for ${target}?`;
   },
   describe(s) {
     return [
@@ -778,7 +796,23 @@ export const poiyone = {
       message: correct === s.players.length ? 'You read the parent’s mind. Every association matched.' : 'See what the parent chose and what the group guessed below. Then give it another try.',
     };
   },
-  table(s) {
+  table(s, p) {
+    const parent = s.parent ?? 0;
+    const previous = s.phase === "assign" && p === parent ? s.assignments
+      : s.phase === "guess" ? s.guesses : {};
+    const entries = Object.entries(previous).map(([seat, object]) => ({
+      label: s.players[Number(seat)].name, value: s.objects[object][0],
+    }));
+    if (s.phase === "guess") {
+      const unused = s.objects.findIndex((_, index) => !s.occupied.includes(index));
+      if (unused >= 0) entries.push({label: "Unused object", value: s.objects[unused][0]});
+    }
+    const summary = entries.length ? [{
+      kind: "selection-summary",
+      title: s.phase === "assign" ? "Your assignments · private" : "Group guesses so far",
+      entries, cards: [],
+    }] : [];
+    const choosing = Number.isInteger(p) && poiyone.actions(s, p).some((action) => action.card);
     const comparison = s.phase === 'result' ? [{
       title: 'The reveal · parent choices and group guesses',
       cards: s.players.map((player, i) => ({
@@ -788,8 +822,9 @@ export const poiyone = {
       })),
     }] : [];
     return [
+      ...summary,
       ...comparison,
-      {
+      ...(!choosing ? [{
         title: "The objects",
         cards: s.objects.map(([title, icon], i) => ({
           title,
@@ -806,7 +841,7 @@ export const poiyone = {
                   : "Unused object"
                 : "",
         })),
-      },
+      }] : []),
     ];
   },
 };

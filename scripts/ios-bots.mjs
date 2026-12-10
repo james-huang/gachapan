@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {connectIOS} from './ios-driver.mjs';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const device = process.env.IOS_SIMULATOR_UDID || 'booted';
 const env = {...process.env,DEVELOPER_DIR:process.env.DEVELOPER_DIR || '/Applications/Xcode.app/Contents/Developer'};
@@ -23,6 +24,7 @@ try {
   await page.click('[data-play="bahamut"]');
   await page.click('[data-fill-bots]');
   await page.click('#setup-form button[type=submit]');
+  await confirmTableChange(page);
   await page.waitFor(() => Boolean(document.querySelector('[data-game="bahamut"]')));
   assert.equal(await page.evaluate(() => document.querySelectorAll('[data-reveal], [data-hide]').length),0);
   assert.equal(await page.evaluate(() => document.querySelector('.bot-panel').getClientRects().length),0);
@@ -88,6 +90,7 @@ try {
   await page.fill('#player-count','3');
   for (let seat=0;seat<3;seat++) await page.fill(`#controller-${seat}`,seat === 2 ? 'bot' : 'human');
   await page.click('#setup-form button[type=submit]');
+  await confirmTableChange(page);
   await page.waitFor(() => Boolean(document.querySelector('[data-reveal]')));
   await page.click('[data-reveal]');
   assert(await page.evaluate(() => Boolean(document.querySelector('[data-hide]'))));

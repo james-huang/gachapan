@@ -1,0 +1,834 @@
+{
+  "henken-submitted": {
+    "version": 1,
+    "gameId": "henken",
+    "state": {
+      "game": "henken",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0
+        },
+        {
+          "name": "Morgan",
+          "score": 0
+        },
+        {
+          "name": "Sam",
+          "score": 0
+        }
+      ],
+      "turn": 0,
+      "round": 1,
+      "winner": null,
+      "log": [],
+      "deck": [
+        "Most likely to befriend a ghost",
+        "Most likely to find a secret door",
+        "Most likely to invent a sport",
+        "Most likely to live on the moon",
+        "Most likely to pack snacks for everyone",
+        "Most likely to run a tiny bakery",
+        "Most likely to be a brilliant detective",
+        "Most likely to build a robot",
+        "Most likely to secretly be royalty",
+        "Most likely to start a band",
+        "Most likely to talk to birds",
+        "Most likely to win a dance battle",
+        "Most likely to name every plant",
+        "Most likely to bring a map"
+      ],
+      "prompt": "Most likely to adopt a dragon",
+      "ballots": {
+        "0": 1
+      },
+      "phase": "vote"
+    },
+    "viewer": 0,
+    "savedAt": 1796881974824,
+    "botSeats": []
+  },
+  "rhyme-submitted": {
+    "version": 1,
+    "gameId": "rhyme",
+    "state": {
+      "game": "rhyme",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0
+        },
+        {
+          "name": "Morgan",
+          "score": 0
+        },
+        {
+          "name": "Sam",
+          "score": 0
+        }
+      ],
+      "turn": 0,
+      "round": 1,
+      "winner": null,
+      "log": [
+        "Alex performs with “fantastic”."
+      ],
+      "deck": [
+        {
+          "title": "blue",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "train",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "night",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "gravity",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "dream",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "feet",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "cat",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "snow",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "rain",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "show",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "motion",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "imagination",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "ocean",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "breeze",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "rhyme",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "galaxy",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "moon",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "cheese",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "shoe",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "park",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "electric",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "flow",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "hat",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "sweet",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "time",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "light",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "street",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        }
+      ],
+      "board": [
+        {
+          "title": "fantastic",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "remember",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "spark",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "stream",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "adventure",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "spoon",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "beat",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        },
+        {
+          "title": "celebration",
+          "value": 2,
+          "icon": "🎵",
+          "text": "Hard · 2 points"
+        },
+        {
+          "title": "glow",
+          "value": 1,
+          "icon": "🎵",
+          "text": "Normal · 1 point"
+        }
+      ],
+      "theme": "The perfect snack",
+      "phase": "vote",
+      "claim": {
+        "player": 0,
+        "index": 0
+      },
+      "votes": {
+        "1": true
+      }
+    },
+    "viewer": 1,
+    "savedAt": 1796881974824,
+    "botSeats": []
+  },
+  "taboo-judgment": {
+    "version": 1,
+    "gameId": "taboo",
+    "state": {
+      "game": "taboo",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0,
+          "out": false
+        },
+        {
+          "name": "Morgan",
+          "score": 0,
+          "out": false
+        },
+        {
+          "name": "Sam",
+          "score": 0,
+          "out": false
+        }
+      ],
+      "turn": 0,
+      "round": 2,
+      "winner": null,
+      "log": [],
+      "secrets": [
+        "Name a city",
+        "Name a sport",
+        "Mention music"
+      ],
+      "phase": "vote",
+      "startedAt": 1796881974824,
+      "endsAt": 1796882274824,
+      "case": {
+        "type": "flag",
+        "target": 1,
+        "caller": 0
+      },
+      "votes": {}
+    },
+    "viewer": 0,
+    "savedAt": 1796881974825,
+    "botSeats": []
+  },
+  "taboo-eliminated": {
+    "version": 1,
+    "gameId": "taboo",
+    "state": {
+      "game": "taboo",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0,
+          "out": true
+        },
+        {
+          "name": "Morgan",
+          "score": 0,
+          "out": false
+        },
+        {
+          "name": "Sam",
+          "score": 0,
+          "out": false
+        }
+      ],
+      "turn": 0,
+      "round": 2,
+      "winner": null,
+      "log": [
+        "Alex is eliminated. Taboo: Say “really”."
+      ],
+      "secrets": [
+        "Say “really”",
+        "Say a player’s name",
+        "Name a city"
+      ],
+      "phase": "talk",
+      "startedAt": 1796881974825,
+      "endsAt": 1796882274825,
+      "case": null,
+      "votes": {}
+    },
+    "viewer": 0,
+    "savedAt": 1796881974825,
+    "botSeats": []
+  },
+  "poiyone-assignments": {
+    "version": 1,
+    "gameId": "poiyone",
+    "state": {
+      "game": "poiyone",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0
+        },
+        {
+          "name": "Morgan",
+          "score": 0
+        },
+        {
+          "name": "Sam",
+          "score": 0
+        }
+      ],
+      "turn": 0,
+      "round": 1,
+      "winner": null,
+      "log": [],
+      "parent": 0,
+      "objects": [
+        [
+          "Cloud",
+          "☁️"
+        ],
+        [
+          "Cactus",
+          "🌵"
+        ],
+        [
+          "Teapot",
+          "🫖"
+        ],
+        [
+          "Headphones",
+          "🎧"
+        ]
+      ],
+      "assignments": {
+        "0": 0,
+        "1": 1
+      },
+      "guesses": {},
+      "phase": "assign",
+      "target": 2
+    },
+    "viewer": 0,
+    "savedAt": 1796881974825,
+    "botSeats": []
+  },
+  "poiyone-guesses": {
+    "version": 1,
+    "gameId": "poiyone",
+    "state": {
+      "game": "poiyone",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0
+        },
+        {
+          "name": "Morgan",
+          "score": 0
+        },
+        {
+          "name": "Sam",
+          "score": 0
+        }
+      ],
+      "turn": 0,
+      "round": 1,
+      "winner": null,
+      "log": [],
+      "parent": 0,
+      "objects": [
+        [
+          "Cloud",
+          "☁️"
+        ],
+        [
+          "Cactus",
+          "🌵"
+        ],
+        [
+          "Teapot",
+          "🫖"
+        ],
+        [
+          "Headphones",
+          "🎧"
+        ]
+      ],
+      "assignments": {
+        "0": 0,
+        "1": 1,
+        "2": 2
+      },
+      "guesses": {
+        "0": 1
+      },
+      "phase": "guess",
+      "target": 1,
+      "occupied": [
+        0,
+        1,
+        2
+      ]
+    },
+    "viewer": 1,
+    "savedAt": 1796881974825,
+    "botSeats": []
+  },
+  "hive-submitted": {
+    "version": 1,
+    "gameId": "mitsukaruta",
+    "state": {
+      "game": "mitsukaruta",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0
+        },
+        {
+          "name": "Morgan",
+          "score": 0
+        },
+        {
+          "name": "Sam",
+          "score": 0
+        }
+      ],
+      "piles": [
+        [
+          "A",
+          "B",
+          "O",
+          "A",
+          "G",
+          "T",
+          "M",
+          "T",
+          "E",
+          "C",
+          "T"
+        ],
+        [
+          "E",
+          "E",
+          "I",
+          "L",
+          "T",
+          "I",
+          "P",
+          "L",
+          "A",
+          "O",
+          "N"
+        ],
+        [
+          "F",
+          "L",
+          "T",
+          "W",
+          "N",
+          "P",
+          "E",
+          "O",
+          "A"
+        ],
+        [
+          "E",
+          "R",
+          "D",
+          "R",
+          "I",
+          "A",
+          "S",
+          "S",
+          "O"
+        ],
+        [
+          "P",
+          "I",
+          "U",
+          "S",
+          "A",
+          "N",
+          "M",
+          "E",
+          "S"
+        ],
+        [
+          "H",
+          "E",
+          "E",
+          "U",
+          "Y",
+          "O",
+          "C",
+          "E",
+          "I",
+          "A"
+        ],
+        [
+          "U",
+          "D",
+          "E",
+          "R",
+          "R",
+          "G",
+          "T",
+          "V",
+          "B",
+          "N"
+        ]
+      ],
+      "turn": 0,
+      "openingRemaining": 0,
+      "phase": "judge",
+      "claim": {
+        "player": 0,
+        "word": "MOUNTAIN",
+        "used": [
+          0,
+          1,
+          2,
+          3,
+          6
+        ]
+      },
+      "votes": {
+        "1": true
+      },
+      "winner": null,
+      "round": 1,
+      "log": []
+    },
+    "viewer": 1,
+    "savedAt": 1796881974826,
+    "botSeats": []
+  },
+  "jelly-bust": {
+    "version": 1,
+    "gameId": "jelly",
+    "state": {
+      "game": "jelly",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0,
+          "bank": []
+        },
+        {
+          "name": "Morgan",
+          "score": 0,
+          "bank": []
+        }
+      ],
+      "turn": 1,
+      "deck": [
+        4,
+        1,
+        4,
+        3,
+        3,
+        2,
+        6,
+        4,
+        5,
+        6,
+        6,
+        7,
+        3,
+        5,
+        6,
+        5,
+        1,
+        4,
+        0,
+        0,
+        5,
+        3,
+        2,
+        5,
+        5,
+        3,
+        1,
+        0,
+        6,
+        1,
+        4,
+        3,
+        6,
+        6,
+        0,
+        6,
+        1,
+        1,
+        2,
+        3,
+        4,
+        0,
+        4,
+        2,
+        3,
+        1,
+        0,
+        0,
+        1,
+        0,
+        2,
+        3,
+        2,
+        4,
+        2,
+        2,
+        6,
+        4,
+        2,
+        0,
+        1,
+        5,
+        5
+      ],
+      "current": 5,
+      "run": [],
+      "discard": [],
+      "winner": null,
+      "round": 1,
+      "log": []
+    },
+    "viewer": 1,
+    "savedAt": 1796882390116,
+    "botSeats": [],
+    "uiAction": "take"
+  },
+  "jelly-bank": {
+    "version": 1,
+    "gameId": "jelly",
+    "state": {
+      "game": "jelly",
+      "players": [
+        {
+          "name": "Alex",
+          "score": 0,
+          "bank": []
+        },
+        {
+          "name": "Morgan",
+          "score": 0,
+          "bank": []
+        }
+      ],
+      "turn": 1,
+      "deck": [
+        6,
+        4,
+        6,
+        4,
+        1,
+        4,
+        0,
+        0,
+        2,
+        3,
+        1,
+        4,
+        2,
+        0,
+        6,
+        0,
+        3,
+        5,
+        1,
+        1,
+        2,
+        5,
+        1,
+        1,
+        6,
+        2,
+        3,
+        7,
+        3,
+        6,
+        5,
+        5,
+        2,
+        0,
+        4,
+        3,
+        4,
+        5,
+        0,
+        4,
+        2,
+        2,
+        3,
+        1,
+        5,
+        3,
+        6,
+        1,
+        2,
+        3,
+        0,
+        3,
+        5,
+        0,
+        1,
+        5,
+        6,
+        6,
+        6,
+        0,
+        4
+      ],
+      "current": 4,
+      "run": [
+        5,
+        2
+      ],
+      "discard": [],
+      "winner": null,
+      "round": 1,
+      "log": []
+    },
+    "viewer": 1,
+    "savedAt": 1796882390116,
+    "botSeats": [],
+    "uiAction": "stop"
+  }
+}

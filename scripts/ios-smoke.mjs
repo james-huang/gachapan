@@ -9,6 +9,7 @@ import {promisify} from 'node:util';
 import {games} from '../js/catalog.js';
 import {privacyKey} from '../js/privacy.js';
 import {connectIOS} from './ios-driver.mjs';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const bundleId = 'com.gachapan.arcade';
 const device = process.env.IOS_SIMULATOR_UDID || 'booted';
@@ -103,6 +104,7 @@ async function checkGame(game) {
   for (const [index, name] of names.entries()) await page.fill(`#player-${index}`, name);
   await fits(`${game.id} setup`);
   await page.click('#setup-form button[type=submit]');
+  await confirmTableChange(page);
   await visible(`[data-game="${game.id}"]`);
   const initial = await readSave();
   assert.deepEqual(initial.state.players.map(player => player.name), names);
@@ -212,6 +214,7 @@ async function checkNativeIntegrations() {
       await returnHome();
       await page.click('[data-play="bahamut"]');
       await page.click('#setup-form button[type=submit]');
+      await confirmTableChange(page);
     }
     if (await exists('[data-reveal]')) await page.click('[data-reveal]');
     await visible('[data-hand-card]');

@@ -1,0 +1,109 @@
+{
+  "before-resume": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": {
+      "x": 251.46875,
+      "y": 470.046875,
+      "width": 107.53125,
+      "height": 44
+    }
+  },
+  "before-rules": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": {
+      "x": 251.46875,
+      "y": -2932.953125,
+      "width": 107.53125,
+      "height": 44
+    }
+  },
+  "before-save-replacement": {
+    "errors": [],
+    "games": 0,
+    "savedGame": "bahamut",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": null
+  },
+  "before-unreadable-save": {
+    "errors": [
+      "Cannot read properties of null (reading 'name')"
+    ],
+    "games": 0,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": null
+  },
+  "before-host-disconnected": {
+    "errors": [],
+    "games": 0,
+    "savedGame": null,
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": null
+  },
+  "after-resume": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": {
+      "x": 33,
+      "y": 210.796875,
+      "width": 324,
+      "height": 44
+    }
+  },
+  "after-rules": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": {
+      "x": 33,
+      "y": -3241.203125,
+      "width": 324,
+      "height": 44
+    }
+  },
+  "after-save-replacement": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 0,
+    "confirmation": 1,
+    "resumeY": {
+      "x": 33,
+      "y": -561.203125,
+      "width": 324,
+      "height": 44
+    }
+  },
+  "after-unreadable-save": {
+    "errors": [],
+    "games": 9,
+    "savedGame": "jelly",
+    "recovery": 1,
+    "confirmation": 0,
+    "resumeY": null
+  },
+  "after-host-disconnected": {
+    "errors": [],
+    "games": 0,
+    "savedGame": null,
+    "recovery": 0,
+    "confirmation": 0,
+    "resumeY": null
+  }
+}

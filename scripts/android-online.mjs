@@ -4,6 +4,7 @@ import {execFileSync, spawn} from 'node:child_process';
 import {mkdir, writeFile} from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const folder = 'output/android-online';
 const adb = process.env.ANDROID_HOME ? path.join(process.env.ANDROID_HOME, 'platform-tools/adb') : 'adb';
@@ -58,6 +59,7 @@ try {
   await expect(host.locator('.roster li')).toHaveCount(2, {timeout: 60000});
   await expect(host.locator('[data-start-room]')).toBeEnabled({timeout: 60000});
   await host.locator('[data-start-room]').click();
+  await confirmTableChange(host);
   await expect(host.locator('[data-game="bahamut"]')).toBeVisible();
   await expect(guest.locator('[data-game="bahamut"]')).toBeVisible();
   await expect(guest.locator('[data-game]')).toHaveAttribute('data-match', await host.locator('[data-game]').getAttribute('data-match'));

@@ -146,14 +146,17 @@ export const game = {
     v.votes = Object.fromEntries(Object.keys(v.votes).map((k) => [k, null]));
     return v;
   },
-  status(s) {
-    return s.winner
-      ? `${s.winner} wins!`
-      : s.phase === "opening"
-        ? `${s.players[s.turn].name}: choose one top letter to remove.`
-        : s.phase === "judge"
-          ? `${s.players[s.claim.player].name} claims “${s.claim.word}”. Is it a word?`
-          : "Find a word using at least three of the visible letters.";
+  status(s, p) {
+    if (s.winner) return `${s.winner} wins!`;
+    if (s.phase === "opening") return `${s.players[s.turn].name}: choose one top letter to remove.`;
+    if (s.phase === "judge") {
+      const remaining = s.players.length - 1 - Object.keys(s.votes).length;
+      const waiting = `Waiting for ${remaining} more ${remaining === 1 ? "judgment" : "judgments"}.`;
+      if (p === s.claim.player) return `Your word “${s.claim.word}” is being judged. ${waiting}`;
+      if (Object.hasOwn(s.votes, p)) return `Judgment submitted for “${s.claim.word}”. ${waiting}`;
+      return `${s.players[s.claim.player].name} claims “${s.claim.word}”. Is it a word?`;
+    }
+    return "Find a word using at least three of the visible letters.";
   },
   describe(s) {
     return s.players.map((p) => ({ label: p.name, value: p.score + " cards" }));

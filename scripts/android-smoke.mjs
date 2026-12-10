@@ -4,6 +4,7 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {games} from '../js/catalog.js';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const adb = process.env.ANDROID_HOME ? path.join(process.env.ANDROID_HOME, 'platform-tools/adb') : 'adb';
 const devices = await android.devices();
@@ -12,7 +13,7 @@ if (!device) throw new Error('Boot an Android emulator or attach a device with U
 const shell = (...args) => execFileSync(adb, ['-s', device.serial(), 'shell', ...args], {encoding: 'utf8'});
 const folder = 'output/android-tests';
 await mkdir(folder, {recursive: true});
-let page;
+let page, previousStorage;
 const results = [];
 const errors = [];
 async function connect() {
@@ -51,7 +52,7 @@ async function captureGame(game, orientation) {
 try {
   await connect();
   await expect(page.locator('html')).toHaveClass(/native-app/);
-  await page.evaluate(() => localStorage.removeItem('gachapan.save.v1'));
+  previousStorage = await page.evaluate(() => ({local: {...localStorage}, session: {...sessionStorage}}));
   // The app bundles the complete arcade; local play must survive no network.
   shell('svc', 'wifi', 'disable');
   shell('svc', 'data', 'disable');
@@ -64,6 +65,7 @@ try {
     const inputs = page.locator('[name=player]');
     for (let i=0; i<await inputs.count(); i++) await inputs.nth(i).fill(`Player${i+1}LongNameForPhones`);
     await page.locator('#setup-form button[type=submit]').click();
+    await confirmTableChange(page);
     const reveal = page.locator('[data-reveal]');
     if (await reveal.count()) await reveal.click();
     await fits(`${game.id} opening`);
@@ -134,6 +136,21 @@ try {
   await writeFile(`${folder}/results.json`, JSON.stringify({device: device.model(), results, clipboard: true, deepLink: true, coldResume: true, saveSharing: true, privacyOnBackground: true, portraitAndLandscape: true, errors}, null, 2));
   console.log(`Passed Android WebView tests for ${results.length} games in portrait/landscape, offline play, cold autosave resume, native Back, save sharing, background privacy, clipboard and room links.`);
 } finally {
+  if (page && previousStorage) {
+    try {
+      // Reload to the collection before restoring storage, so lifecycle saves
+      // cannot write the test's in-memory table over the user's backup.
+      await page.reload();
+      await page.evaluate(previous => {
+        for (const [storage, values] of [[localStorage, previous.local], [sessionStorage, previous.session]]) {
+          storage.clear();
+          for (const [key, value] of Object.entries(values)) storage.setItem(key, value);
+        }
+      }, previousStorage);
+      // Stop any remaining test timer before it can overwrite restored progress.
+      shell('am', 'force-stop', 'com.gachapan.arcade');
+    } catch (error) { console.warn(`Save restoration: ${error.message}`); }
+  }
   for (const command of [['svc','wifi','enable'], ['svc','data','enable'],
     ['settings','put','system','user_rotation','0'], ['settings','put','system','accelerometer_rotation','1']]) {
     try { shell(...command); } catch (error) { console.warn(`Emulator cleanup: ${error.message}`); }
