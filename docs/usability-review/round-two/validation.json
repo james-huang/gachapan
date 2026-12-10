@@ -152,7 +152,24 @@
   },
   "final_packages_match_runtime_source": true,
   "release": {
-    "web": "Deployment pending verification",
+    "web": {
+      "status": "deployed and verified",
+      "runtime_merge": "de30e63dbd353453f3afb7e3e01e472b72ec253d",
+      "pull_request": "https://github.com/james-huang/gachapan/pull/2",
+      "workflow": "https://github.com/james-huang/gachapan/actions/runs/48488512596",
+      "production_check": {
+        "passed": true,
+        "verifiedAt": "2026-12-10T06:36:02.037Z",
+        "url": "https://gachapan.com/",
+        "report": "https://gachapan.com/docs/usability-review/round-two/",
+        "games": 9,
+        "resumeAboveFold": true,
+        "savedTableGuard": true,
+        "recentPublicOutcome": true,
+        "reportImages": 20,
+        "errors": []
+      }
+    },
     "ios": "Unsigned Simulator archive; no App Store submission",
     "android": "Debug APK; no Play Store submission"
   },
