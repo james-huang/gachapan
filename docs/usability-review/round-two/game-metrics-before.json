@@ -1,0 +1,75 @@
+{
+  "henken-submitted": {
+    "height": 905,
+    "overflow": 0,
+    "status": "Most likely to adopt a dragon",
+    "actions": []
+  },
+  "rhyme-submitted": {
+    "height": 1581,
+    "overflow": 0,
+    "status": "Alex performs with “fantastic”. Theme: The perfect snack. Everyone else: judge the rhyme and theme.",
+    "actions": []
+  },
+  "taboo-judgment": {
+    "height": 991,
+    "overflow": 0,
+    "status": "Morgan: was flagged. Was their taboo broken?",
+    "actions": [
+      "Approve",
+      "Reject"
+    ]
+  },
+  "taboo-eliminated": {
+    "height": 1087,
+    "overflow": 0,
+    "status": "Talk freely. Your own taboo is hidden. The clock runs quietly.",
+    "actions": [
+      "Flag Morgan · discuss breach",
+      "Flag Sam · discuss breach",
+      "Check whether time is up"
+    ]
+  },
+  "poiyone-assignments": {
+    "height": 1002,
+    "overflow": 0,
+    "status": "Alex (parent): secretly assign Sam’s object.",
+    "actions": [
+      "TeapotAssign to Sam",
+      "HeadphonesAssign to Sam"
+    ]
+  },
+  "poiyone-guesses": {
+    "height": 1029,
+    "overflow": 0,
+    "status": "Children: discuss and guess Morgan’s object.",
+    "actions": [
+      "CloudGroup guess for Morgan",
+      "TeapotGroup guess for Morgan"
+    ]
+  },
+  "hive-submitted": {
+    "height": 1050,
+    "overflow": 0,
+    "status": "Alex claims “MOUNTAIN”. Is it a word?",
+    "actions": []
+  },
+  "jelly-bust": {
+    "height": 1001,
+    "overflow": 0,
+    "status": "Alex: take a color to start a run, or pass.",
+    "actions": [
+      "Take Violet · risk 1 cardTake this color and reveal the next card. A repeated run color loses the whole run.",
+      "Pass · end turn with no cards"
+    ]
+  },
+  "jelly-bank": {
+    "height": 1128,
+    "overflow": 0,
+    "status": "Alex: take a color to start a run, or pass.",
+    "actions": [
+      "Take Ocean · risk 1 cardTake this color and reveal the next card. A repeated run color loses the whole run.",
+      "Pass · end turn with no cards"
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-09",
+  "timezone": "America/Los_Angeles",
+  "baseline": "58239c21ad79e980256e8a8f7b9dc9737e09d1a4",
+  "method": "Critical source review, actual interface controls, controlled screenshots, native integration and cross-platform software playtesting; no recruited participants.",
+  "node": {
+    "command": "npm run check && npm test",
+    "passed": 178,
+    "failed": 0
+  },
+  "browser_matrix": {
+    "passed": 208,
+    "failed": 0,
+    "skipped": 371,
+    "flaky": 0,
+    "engines": [
+      "WebKit",
+      "Chromium"
+    ],
+    "viewports": [
+      [
+        320,
+        568
+      ],
+      [
+        360,
+        800
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        412,
+        915
+      ],
+      [
+        667,
+        375
+      ],
+      [
+        768,
+        1024
+      ]
+    ],
+    "all_game_layout_flows": 108
+  },
+  "focused_final": {
+    "focus_and_contrast": 14,
+    "connection_recovery_and_capacity": 30,
+    "resume_privacy_and_drafts": 14,
+    "failed": 0,
+    "note": "Focused reruns overlap matrix cases; counts are not additive."
+  },
+  "native_ios": {
+    "games": 9,
+    "passed": true,
+    "runtime": "26.5",
+    "native_checks": {
+      "coldResume": true,
+      "backgroundPrivacy": true,
+      "saveSharing": {
+        "filename": "gachapan-bahamut-save.json",
+        "matchesAutosave": true,
+        "screenshot": "native-save-share.png"
+      },
+      "clipboard": "https://gachapan.com/?room=AB23",
+      "warmRoomLink": true,
+      "coldRoomLink": true,
+      "keyboardGeometry": {
+        "viewport": {
+          "height": 471,
+          "offsetTop": 200,
+          "safeTop": 62
+        },
+        "close": {
+          "top": 100,
+          "bottom": 144
+        },
+        "unfocusedHeight": 874
+      },
+      "keyboard": true
+    },
+    "runtime_errors": [],
+    "bots_passed": true
+  },
+  "native_android": {
+    "games": 9,
+    "smoke_passed": true,
+    "native_checks": {
+      "clipboard": true,
+      "deepLink": true,
+      "coldResume": true,
+      "saveSharing": true,
+      "privacyOnBackground": true,
+      "portraitAndLandscape": true
+    },
+    "focused_passed": true,
+    "focused_checks": {
+      "prominentResume": {
+        "resume": {
+          "x": 16,
+          "y": 94,
+          "width": 380.19049072265625,
+          "height": 178.41665649414062
+        },
+        "heroY": 272.4166564941406
+      },
+      "draftThroughRules": true,
+      "savedTableGuardAndExactNativeExport": true,
+      "ordinaryNames": [
+        {
+          "name": "Morgan",
+          "lines": 1
+        },
+        {
+          "name": "Alexandra",
+          "lines": 1
+        },
+        {
+          "name": "Charlotte",
+          "lines": 1
+        },
+        {
+          "name": "Sebastian",
+          "lines": 1
+        }
+      ],
+      "currentSeatStaysRevealed": true,
+      "pendingCancelKeepsActiveTable": {
+        "passed": true,
+        "signalingSockets": 0,
+        "phase": "Peer initialization before signaling socket opens"
+      },
+      "readonlyRecoveryAndExactBackup": true
+    },
+    "runtime_errors": [],
+    "bots_passed": true,
+    "result_flows": 9
+  },
+  "cross_platform": {
+    "host": "iOS",
+    "guests": [
+      "Android",
+      "Chromium"
+    ],
+    "passed": true,
+    "games": 9,
+    "synchronized_moves": 261,
+    "all_finished_and_rematched": true,
+    "runtime_errors": []
+  },
+  "final_packages_match_runtime_source": true,
+  "release": {
+    "web": "Deployment pending verification",
+    "ios": "Unsigned Simulator archive; no App Store submission",
+    "android": "Debug APK; no Play Store submission"
+  },
+  "artifacts": {
+    "Gachapan-debug.apk": {
+      "bytes": 18521262,
+      "sha256": "a4aa5e35fbc46c12ebad7971a31b40b0656819246fd2b9607cb73db49efc47f2"
+    },
+    "Gachapan-simulator.zip": {
+      "bytes": 15995622,
+      "sha256": "1d867352fe5c58e6cfa3b04b087b129840221307fe6b5c8318c1b3c287b129dd"
+    }
+  }
+}

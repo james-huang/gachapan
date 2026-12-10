@@ -1,0 +1,38 @@
+{
+  "before": {
+    "errors": [
+      "Cannot read properties of null (reading 'name')"
+    ],
+    "gameCount": 0,
+    "backup": 0
+  },
+  "after": {
+    "errors": [],
+    "gameCount": 9,
+    "backup": 1
+  },
+  "connectionCancellation": {
+    "method": "Deterministic delayed Peer fixture through actual app controls",
+    "before": {
+      "pendingCloseCanceled": false,
+      "staleAttemptDestroyedNextRoom": true,
+      "notice": "Cannot read properties of null (reading 'close')"
+    },
+    "after": {
+      "pendingCloseCanceled": true,
+      "nextRoomRemainsOpen": true,
+      "notice": "",
+      "runtimeErrors": []
+    }
+  },
+  "verification": {
+    "browserChecks": 30,
+    "engines": [
+      "WebKit390x844",
+      "Chromium390x844"
+    ],
+    "result": "passed",
+    "command": "playwright test e2e/connection-flow.spec.js",
+    "notes": "Includes malformed and late-render saves, exact backup, same-file retry, replacement guards, disabled disconnected choices, same-code guest rejoin, dead-host room creation, unchanged-game local continuation with privacy handoff, keyboard focus after cancellation, and explicit maximum-player feedback."
+  }
+}

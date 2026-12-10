@@ -9,6 +9,7 @@ import {connectIOS} from './ios-driver.mjs';
 import {games} from '../js/catalog.js';
 import {chooseBotMove} from '../js/bots.js';
 import {partyBotCue} from '../js/bots/party.js';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const output = 'output/cross-platform';
 const hostPlatform = process.env.GACHAPAN_HOST || 'ios';
@@ -109,6 +110,7 @@ try {
     await tap(host, '[data-mode="host"]');
     await fill(host, '#host-name', `${hostPlatform} Host`);
     await tap(host, '#setup-form button[type=submit]');
+    await confirmTableChange(host);
     await wait(() => host.evaluate(() => Boolean(document.querySelector('.room-code'))), `${game.id} host room`, 60000);
     const code = await host.evaluate(() => document.querySelector('.room-code').textContent.trim());
     for (const [seat, client] of [[1, clients[1]], [2, clients[2]]]) {
@@ -119,6 +121,7 @@ try {
       await wait(() => host.evaluate(n => document.querySelectorAll('.roster li').length === n, seat + 1), `${game.id} join ${seat}`, 60000);
     }
     await tap(host, '[data-start-room]');
+    await confirmTableChange(host);
     const match = await host.evaluate(() => document.querySelector('[data-match]').dataset.match);
     for (const client of clients) await wait(() => client.evaluate(match => document.querySelector('[data-match]')?.dataset.match === match, match), `${game.id} same match`);
     const result = {game:game.id, roomCode:code, platforms:order.map(index => platforms[index]), host:hostPlatform, moves:[], finished:false, rematch:false};

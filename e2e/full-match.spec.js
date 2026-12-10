@@ -114,9 +114,13 @@ async function exportAndImport(page, shell, game, save, testInfo) {
   await dialog.getByRole("button", { name: "Collection" }).tap();
   await page.locator(`[data-play="${game.id}"]`).tap();
   await dialog.getByRole("button", { name: "Start playing", exact: true }).tap();
+  await expect(dialog.locator('[data-change-confirm]')).toBeVisible();
+  await dialog.locator('[data-change-confirm]').tap();
   expect((await readSave(page)).state).not.toEqual(save.state);
   await shell.getByRole("button", { name: "Gachapan · return to collection" }).tap();
   await page.locator("#save-file").setInputFiles(path);
+  await expect(dialog.locator('[data-change-confirm]')).toBeVisible();
+  await dialog.locator('[data-change-confirm]').tap();
   await expect(shell).toBeVisible();
   expect(await readSave(page)).toEqual(exported);
   await expect(shell).toHaveAttribute("data-viewer", String(save.viewer));
@@ -174,7 +178,14 @@ for (const game of games) {
           await page.reload();
           await page.getByRole("button", { name: "Resume game" }).tap();
           await expect(shell).toBeVisible();
-          expect(await readSave(page)).toEqual(save);
+          const resumed = await readSave(page);
+          const {savedAt: beforeReload, ...tableBeforeReload} = save;
+          const {savedAt: afterReload, ...tableAfterReload} = resumed;
+          // pagehide performs a final save before reload. Its timestamp can
+          // advance; every part of the saved table must still be identical.
+          expect(tableAfterReload).toEqual(tableBeforeReload);
+          expect(afterReload).toBeGreaterThanOrEqual(beforeReload);
+          save = resumed;
           if (privacyKey(game, save.state, save.viewer)) await expect(shell.locator("[data-reveal]")).toBeVisible();
         }
         if (game.id === "mitsukaruta" && save.state.phase === "judge" && !imported) {

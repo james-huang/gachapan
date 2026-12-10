@@ -1,5 +1,6 @@
 import {supplyArt} from './table-supplies.js';
 import {trackKeyboardViewport} from './viewport.js';
+import {createDialogFocus} from './dialog-focus.js';
 import {isNative, inviteURL, copyText, shareInvite, shareSave, setupNative, minimizeApp} from './native.js';
 import {preservedDraft,previewAction} from './interaction.js';
 import {rulesVisuals} from './rules-visuals.js';
@@ -8,12 +9,17 @@ import {localPrivacyKey,shouldCover} from './privacy.js';
 import {resultMarkup} from './result.js';
 import {cardArt,coverArt,captureTable,animateTable} from './art.js';
 import { games, byId } from "./catalog.js";
-import { NetworkRoom } from "./network.js";
+import { NetworkRoom, normalizeRoomCode } from "./network.js";
 import { decisionKey, isCurrentAction } from "./session.js";
 import { normalizeBotSeats, nextBotDecision, publicBotCue, botNote } from "./bots.js";
 const main = document.querySelector("#main"),
   modal = document.querySelector("#modal"),
   modalContent = document.querySelector("#modal-content");
+const dialogFocus = createDialogFocus(modal, {fallback: () => {
+  const target = main.querySelector('[data-game-menu], [data-resume], h1, h2');
+  if (target?.matches('h1,h2')) target.tabIndex = -1;
+  return target;
+}});
 const SAVE = "gachapan.save.v1";
 const HAND_LAYOUT = "gachapan.hand-layout.v1";
 trackKeyboardViewport();
@@ -40,6 +46,10 @@ let game = null,
   lastRoomCode = "",
   toastTimer;
 let saveFailed = false;
+let unreadableSave = null;
+let rejectedSave = null;
+let pendingConnection = null;
+let joinDraft = { name: "Player", code: "" };
 let setupDraft = { id: null, names: [], bots: [], host: "Player 1" };
 let botSeats = [], botsPaused = false, botCursor = 0, botTimer = null;
 let botWaiting = [], botCue = null, botError = '';
@@ -164,17 +174,22 @@ function toast(text) {
   toastTimer = setTimeout(() => (el.hidden = true), 6500);
 }
 function openModal(content, label) {
+  const previousFocus = dialogFocus.capture();
+  cancelPendingConnection();
   clearTimeout(toastTimer);
   document.querySelector("#toast").hidden = true;
   modalContent.innerHTML = content + '<p class="dialog-notice" role="alert" hidden></p>';
   modal.setAttribute("aria-label", label);
   if (!modal.open) modal.showModal();
+  dialogFocus.restore(previousFocus);
 }
 function closeModal() {
+  cancelPendingConnection();
   const privatePreview = modalContent.querySelector('[data-hand-preview]');
   modal.close();
   if (privatePreview) modalContent.replaceChildren();
 }
+modal.addEventListener('cancel', () => cancelPendingConnection());
 modalContent.addEventListener("submit", () => {
   const notice = modalContent.querySelector(".dialog-notice");
   if (notice) {
@@ -196,14 +211,19 @@ modal.addEventListener("click", (e) => {
   }
 });
 function readSave() {
+  unreadableSave = null;
   try {
-    const v = JSON.parse(localStorage.getItem(SAVE));
-    return v?.version === 1 &&
-      byId[v.gameId]?.localPlay &&
-      Array.isArray(v.state?.players) &&
-      v.state.game === v.gameId
-      ? v
-      : null;
+    const raw = localStorage.getItem(SAVE);
+    if (raw === null) return null;
+    if (raw === rejectedSave) { unreadableSave = raw; return null; }
+    try {
+      const value = JSON.parse(raw);
+      validateSave(value);
+      return value;
+    } catch {
+      unreadableSave = raw;
+      return null;
+    }
   } catch {
     return null;
   }
@@ -216,12 +236,105 @@ function save() {
       JSON.stringify(localSaveData()),
     );
     saveFailed = false;
+    unreadableSave = null;
+    rejectedSave = null;
   } catch {
     saveFailed = true;
     toast(
       "Browser storage is unavailable. Keep this tab open or export your save.",
     );
   }
+}
+function connectionBusy(attempt, busy) {
+  const {form, label} = attempt;
+  if (!form?.isConnected) return;
+  const cancelHadFocus = form.querySelector('[data-cancel-connection]') === document.activeElement;
+  form.setAttribute('aria-busy', String(busy));
+  const submit = form.querySelector('button[type=submit]');
+  if (submit) {
+    submit.disabled = busy;
+    submit.textContent = busy ? 'Connecting…' : label;
+  }
+  form.querySelector('[data-cancel-connection]')?.remove();
+  if (busy) {
+    const controls = form.querySelector('.setup-submit') || form;
+    controls.insertAdjacentHTML('beforeend', button('Cancel connection', 'type="button" data-cancel-connection', 'ghost full'));
+    form.querySelector('[data-cancel-connection]').onclick = () => cancelPendingConnection();
+  } else if (cancelHadFocus || document.activeElement === document.body) {
+    submit?.focus({preventScroll: true});
+  }
+}
+function cancelPendingConnection() {
+  const attempt = pendingConnection;
+  if (!attempt) return false;
+  pendingConnection = null;
+  connectionBusy(attempt, false);
+  attempt.room.close();
+  return true;
+}
+function requestTableChange(callback, {replaceSaved = false, keepRoom = false, actionLabel = 'Continue', title = 'Switch tables?'} = {}) {
+  const emptyEndedRoom = disconnected && !state && !snapshot;
+  const active = Boolean((room && !keepRoom && !emptyEndedRoom) || (state && !state.winner));
+  const saved = !active && replaceSaved ? readSave() : null;
+  const unreadable = !active && replaceSaved && unreadableSave !== null;
+  if (!active && !unreadable && (!saved || saved.state.winner)) return callback();
+  if (state && mode !== 'guest') save();
+  const unsaved = Boolean(state && mode !== 'guest' && saveFailed);
+  const exportable = state && mode !== 'guest' ? localSaveData() : saved;
+  const message = room && !keepRoom
+    ? disconnected
+      ? mode === 'host'
+        ? 'Your online room has ended. Switching replaces the game on this screen. Export a save or continue on one device to keep playing. This game stays here if the new connection fails or is canceled.'
+        : 'Your connection to the host ended. Joining another room replaces this view. You can rejoin the previous room while its host keeps it open. This view stays here if the new connection fails or is canceled.'
+      : mode === 'host'
+      ? 'Switching closes your current room for everyone. Your table stays open if the new connection fails or is canceled.'
+      : 'Switching leaves your current room. Your table stays open if the new connection fails or is canceled.'
+    : active ? 'This replaces the table currently on screen.'
+      : unreadable ? 'An unreadable saved table is stored on this device. Continuing replaces it. Download a backup first if you want to keep the original file.'
+      : `This app keeps one saved table. Continuing replaces your ${esc(byId[saved.gameId].title)} save.`;
+  openModal(`<h2>${esc(title)}</h2><p class="dialog-sub">${message}${unsaved ? ' Storage is unavailable; export a save to keep your current progress.' : ''}</p><div class="unsaved-actions">${exportable || unreadable ? button(unreadable ? 'Download save backup' : 'Export current save', 'data-change-export', 'ghost full') : ''}${button(unsaved ? 'Continue without saving' : esc(actionLabel), 'data-change-confirm', 'primary full')}${button(active ? 'Keep playing' : 'Keep saved game', 'data-change-cancel', 'ghost full')}</div>`, 'Switch tables');
+  modalContent.querySelector('[data-change-export]')?.addEventListener('click', () => {
+    if (unreadable) return exportUnreadableSave();
+    if (state && mode !== 'guest') return exportSave();
+    return exportTableSnapshot(readSave() ?? exportable);
+  });
+  modalContent.querySelector('[data-change-cancel]').onclick = closeModal;
+  modalContent.querySelector('[data-change-confirm]').onclick = callback;
+}
+async function readImportedSave(file) {
+  if (file.size > 524288) throw new Error('This save is too large. Choose a file smaller than 512 KB.');
+  let value;
+  try { value = JSON.parse(await file.text()); }
+  catch { throw new Error('This file is not valid JSON. Choose an exported Gachapan save.'); }
+  validateSave(value);
+  return value;
+}
+function validateSave(value) {
+  const g = byId[value?.gameId];
+  const compatible = value?.version === 1 && g?.localPlay && value.state?.game === g.id &&
+    Array.isArray(value.state.players) && value.state.players.length >= g.players[0] &&
+    value.state.players.length <= g.players[1] && Array.isArray(value.state.log) &&
+    value.state.players.every(p => typeof p?.name === 'string' && p.name.trim() && Array.from(p.name).length <= 24);
+  if (!compatible) throw new Error('This is not a compatible Gachapan save.');
+  try {
+    for (let i = 0; i < value.state.players.length; i++) {
+      g.actions(value.state, i);
+      const visible = g.view(value.state, i);
+      g.table(visible, i);
+      g.status(visible, i);
+      g.describe(visible, i);
+    }
+  } catch { throw new Error('This save is incomplete or incompatible. Choose another Gachapan save.'); }
+}
+function importTable(value) {
+  requestTableChange(() => {
+    try {
+      localStorage.setItem(SAVE, JSON.stringify(value));
+      rejectedSave = null;
+      closeModal();
+      if (restore()) toast('Saved game restored for one-device play.');
+    } catch { toast('Could not store this save. Keep the file and try again when storage is available.'); }
+  }, {replaceSaved: true, actionLabel: 'Import saved game', title: 'Replace the saved table?'});
 }
 function shapeSvg(cells, target = false) {
   if (!cells?.length) return "";
@@ -245,13 +358,14 @@ function fieldCardMarkup(card, key) {
     .replace('</article>', '</button>');
 }
 function tile(g) {
-  return `<article class="game-tile game-${g.id}" style="--tile:${g.color}"><div class="tile-art">${coverArt(g.id)}<span class="tile-stamp">${esc(g.tag)}</span></div><div class="tile-body"><h3>${esc(g.title)}</h3><p>${esc(g.subtitle)}</p><div class="tile-meta"><span>♧ ${g.players[0] === g.players[1] ? g.players[0] : g.players.join("–")} players</span><span>◷ ${g.duration}</span></div><div class="tile-actions">${button(g.localPlay ? "Play game" : "Host game", `data-play="${g.id}"`)}<button class="text-button" data-rules="${g.id}">How to play</button></div></div></article>`;
+  return `<article class="game-tile game-${g.id}" style="--tile:${g.color}"><div class="tile-art">${coverArt(g.id)}<span class="tile-stamp">${esc(g.tag)}</span></div><div class="tile-body"><h3>${esc(g.title)}</h3><p>${esc(g.subtitle)}</p><div class="tile-meta"><span>♧ ${g.players[0] === g.players[1] ? g.players[0] : g.players.join("–")} players</span><span>◷ ${g.duration}</span></div><div class="tile-actions">${button(g.localPlay ? "Play game" : "Host game", `data-play="${g.id}" aria-label="${g.localPlay ? "Play game" : "Host game"} · ${esc(g.title)}"`)}<button class="text-button" data-rules="${g.id}" aria-label="How to play · ${esc(g.title)}">How to play</button></div></div></article>`;
 }
 function home() {
   handResizeObserver?.disconnect();
   document.body.classList.remove("game-active");
   const saved = readSave();
-  main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br> Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="hero-art-scene"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></div></section><section class="collection" id="collection">${saved ? `<div class="resume"><div><strong>Your table is right where you left it.</strong><p>${esc(byId[saved.gameId].title)} · ${esc(saved.state.players.map((p) => p.name).join(" & "))}</p></div>${button("Resume game", "data-resume", "small")}</div>` : ""}<div class="section-heading"><h2 class="eyebrow">Pick a capsule</h2><div class="save-import"><button class="text-button" data-import>Import a save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
+  const resumeMarkup = saved ? `<section class="resume resume-home" aria-label="Saved game"><div><span class="eyebrow">Saved on this device</span><h2>${esc(byId[saved.gameId].title)}</h2><p>${esc(saved.state.players.map(p => p.name).join(" · "))}</p></div>${button("Resume game", "data-resume", "primary")}</section>` : unreadableSave !== null ? `<section class="resume resume-home save-recovery" aria-label="Saved game recovery"><div><h2>Saved table couldn’t be opened</h2><p>Your original save is still on this device. Download a backup before replacing it, or import another save.</p></div><div class="recovery-actions">${button("Download save backup", "data-save-backup", "small")}${button("Import a save", "data-import", "small ghost")}</div></section>` : "";
+  main.innerHTML = `${resumeMarkup}<section class="hero"><div class="hero-copy"><div class="eyebrow">The microgame collection</div><h1>Tiny games.<br> Big <span class="accent">table energy.</span></h1><p>A pocketful of Japanese microgames, reimagined in English. Bring your people. We’ll keep the score.</p><div class="hero-actions"><a class="button primary" href="#collection">Find your next game <span aria-hidden="true">✦</span></a>${button("Join a room", "data-join")}</div><div class="hero-notes"><span>Private online rooms</span><span>Play with friends</span><span>No account needed</span></div></div><div class="hero-art" aria-label="Hungry Bahamut illustrated game card"><div class="hero-art-scene"><div class="orbit"></div><div class="art-card behind"><span aria-hidden="true">✳</span></div><div class="art-card behind right"><span aria-hidden="true">☾</span></div><div class="art-card front"><div class="card-label"><span>CREATURE</span><span>04</span></div><div class="art">${coverArt('bahamut',{eager:true})}</div><strong>Hungry Bahamut</strong><span class="card-sub">A little dragon. A very big appetite.</span></div><div class="sticker">SMALL BOX.<br>BIG IDEAS.</div><span class="star" aria-hidden="true">✳</span><span class="art-tag">Just one more round.</span></div></div></section><section class="collection" id="collection"><div class="section-heading"><h2 class="eyebrow">Pick a capsule</h2><div class="save-import"><button class="text-button" data-import>Import a save</button><input type="file" id="save-file" accept="application/json,.json" hidden></div></div><div class="filters" role="group" aria-label="Filter games"><button class="filter ${filter === "all" ? "active" : ""}" data-filter="all" aria-pressed="${filter === "all"}">All games</button><button class="filter ${filter === "two" ? "active" : ""}" data-filter="two" aria-pressed="${filter === "two"}">For two</button><button class="filter ${filter === "party" ? "active" : ""}" data-filter="party" aria-pressed="${filter === "party"}">Bring a group</button><button class="filter ${filter === "quiet" ? "active" : ""}" data-filter="quiet" aria-pressed="${filter === "quiet"}">No talking needed</button></div><div class="game-grid">${games
     .filter(
       (g) =>
         filter === "all" ||
@@ -266,10 +380,13 @@ function home() {
   bindCommon();
 }
 function rules(g) {
+  const atTable = Boolean(state || snapshot);
   openModal(
-    `<div class="dialog-art">${coverArt(g.id,{eager:true})}</div><h2>${esc(g.title)}</h2><p class="dialog-sub">${esc(g.subtitle)}</p><ol class="rules-list">${g.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol>${rulesVisuals(g.id)}`,
+    `<div class="dialog-art">${coverArt(g.id,{eager:true})}</div><h2>${esc(g.title)}</h2><p class="dialog-sub">${esc(g.subtitle)}</p><ol class="rules-list">${g.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ol>${rulesVisuals(g.id)}<div class="rules-actions">${button(atTable ? "Back to game" : "Play game", atTable ? "data-rules-back" : "data-rules-play", "primary full")}</div>`,
     `${g.title} rules`,
   );
+  modalContent.querySelector('[data-rules-back]')?.addEventListener('click', closeModal);
+  modalContent.querySelector('[data-rules-play]')?.addEventListener('click', () => openSetup(g.id));
 }
 function about() {
   openModal(
@@ -280,35 +397,11 @@ function about() {
     try {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 524288) throw new Error("This save is too large.");
-      const v = JSON.parse(await file.text());
-      const g = byId[v.gameId];
-      if (g && !g.localPlay)
-        throw new Error("This game does not support single-device saves.");
-      if (
-        v.version !== 1 ||
-        !g ||
-        v.state?.game !== g.id ||
-        !Array.isArray(v.state.players) ||
-        v.state.players.length < g.players[0] ||
-        v.state.players.length > g.players[1] ||
-        v.state.players.some(
-          (p) => typeof p.name !== "string" || !p.name.trim() || Array.from(p.name).length > 24,
-        ) ||
-        !Array.isArray(v.state.log)
-      )
-        throw new Error("This is not a compatible Gachapan save.");
-      for (let i = 0; i < v.state.players.length; i++) {
-        g.actions(v.state, i);
-        const visible = g.view(v.state, i);
-        g.table(visible, i);
-        g.status(visible, i);
-      }
-      localStorage.setItem(SAVE, JSON.stringify(v));
-      closeModal();
-      restore();
+      importTable(await readImportedSave(file));
     } catch (error) {
       toast("Could not load save: " + error.message);
+    } finally {
+      e.target.value = '';
     }
   };
 }
@@ -333,7 +426,8 @@ function openSetup(id, setupMode, count) {
   const g = byId[id];
   setupMode = g.localPlay && setupMode !== "host" ? "local" : "host";
   selectedGame = id;
-  count = count ?? g.players[0];
+  count = count ?? setupDraft.count ?? g.players[0];
+  setupDraft.count = count;
   openModal(
     `<div class="setup-dialog"><div class="setup-heading"><span class="setup-cover" aria-hidden="true">${coverArt(g.id,{eager:true})}</span><div><h2>${esc(g.title)}</h2><p class="form-note">${g.players[0] === g.players[1] ? g.players[0] : g.players.join("–")} players · ${esc(g.duration)}</p></div></div>${g.localPlay ? `<div class="mode-tabs" role="group" aria-label="Play mode"><button type="button" data-mode="local" aria-pressed="${setupMode === "local"}" class="${setupMode === "local" ? "active" : ""}">One device</button><button type="button" data-mode="host" aria-pressed="${setupMode === "host"}" class="${setupMode === "host" ? "active" : ""}">Host online</button></div>` : ""}<form id="setup-form">${
       setupMode === "local"
@@ -355,7 +449,16 @@ function openSetup(id, setupMode, count) {
     );
   modalContent.querySelector('[data-fill-bots]')?.addEventListener('click', () => {
     modalContent.querySelectorAll('[name=controller]').forEach((input, i) => { input.value = i === 0 ? 'human' : 'bot'; });
+    setupDraft.bots = Array.from({length: count}, (_, i) => i > 0);
   });
+  modalContent.querySelectorAll('[name=player]').forEach((input, i) => {
+    input.oninput = () => { setupDraft.names[i] = input.value; };
+  });
+  modalContent.querySelectorAll('[name=controller]').forEach((input, i) => {
+    input.onchange = () => { setupDraft.bots[i] = input.value === 'bot'; };
+  });
+  const hostDraftInput = modalContent.querySelector('#host-name');
+  if (hostDraftInput) hostDraftInput.oninput = () => { setupDraft.host = hostDraftInput.value; };
   modalContent.querySelector("#setup-form").onsubmit = async (e) => {
     e.preventDefault();
     if (setupMode === "local") {
@@ -367,25 +470,26 @@ function openSetup(id, setupMode, count) {
         const seats = [...e.target.querySelectorAll('[name=controller]')].flatMap((input, i) => input.value === 'bot' ? [i] : []);
         if (seats.length === names.length) throw new Error('Keep at least one human player.');
         setupDraft.bots = names.map((_, i) => seats.includes(i));
-        startLocal(g, names, seats);
-        closeModal();
-        focusGameControl();
+        namesValid(names, g.players[0], g.players[1]);
+        requestTableChange(() => {
+          startLocal(g, names, seats);
+          closeModal();
+          focusGameControl();
+        }, {replaceSaved: true, actionLabel: 'Start new game', title: 'Start a new table?'});
       } catch (error) {
         toast(error.message);
       }
     } else {
-      setupDraft.host = e.target.elements.host.value;
-      const b = e.target.querySelector("button[type=submit]");
-      b.disabled = true;
-      b.textContent = "Connecting…";
-      try {
-        await createRoom(g, e.target.elements.host.value);
-        closeModal();
-      } catch (error) {
-        toast(error.message);
-        b.disabled = false;
-        b.textContent = "Create room";
-      }
+      const name = e.target.elements.host.value.trim();
+      if (!name) { toast('Enter your name before creating a room.'); return; }
+      setupDraft.host = name;
+      requestTableChange(async () => {
+        openSetup(id, 'host', count);
+        const form = modalContent.querySelector('#setup-form');
+        try {
+          if (await createRoom(g, name, form)) closeModal();
+        } catch (error) { toast(error.message); }
+      }, {actionLabel: 'Create another room'});
     }
   };
 }
@@ -416,7 +520,11 @@ function startLocal(g, names, seats = []) {
 }
 function restore() {
   const saved = readSave();
-  if (!saved) return;
+  if (!saved) {
+    home();
+    if (unreadableSave !== null) toast('This saved table could not be opened. Download a backup or import another save.');
+    return false;
+  }
   try {
     room?.close();
     room = null;
@@ -440,25 +548,43 @@ function restore() {
     game.actions(state, viewer);
     renderGame();
     window.scrollTo({ top: 0, behavior: "instant" });
+    return true;
   } catch {
-    toast("That save is incompatible with this version. Start a new game.");
+    try { rejectedSave = localStorage.getItem(SAVE); } catch {}
     state = null;
     game = null;
+    snapshot = null;
     mode = "home";
     home();
+    toast('This saved table could not be opened. Download a backup or import another save.');
+    return false;
   }
 }
-function wireRoom() {
-  const activeRoom = room;
-  room.addEventListener("lobby", (e) => {
-    if (room !== activeRoom) return;
+function applyRoomSnapshot(payload) {
+  snapshot = payload;
+  game = byId[payload.gameId];
+  viewer = payload.viewer;
+  revision = payload.revision;
+  matchId = payload.matchId;
+  covered = false;
+  renderGame();
+  if (payload.feedback && payload.feedback.id !== lastFeedback) {
+    lastFeedback = payload.feedback.id;
+    toast(payload.feedback.message);
+  }
+}
+function wireRoom(activeRoom = room) {
+  activeRoom.addEventListener("lobby", (e) => {
+    if (room !== activeRoom) {
+      if (pendingConnection?.room === activeRoom) pendingConnection.lobby = e.detail;
+      return;
+    }
     roster = e.detail.players;
     lastRoomCode = e.detail.code || room.roomCode || lastRoomCode;
     if (mode === "host" && state) broadcast();
     else if (!state && !snapshot) renderLobby();
   });
-  room.addEventListener("state", (e) => {
-    if (room !== activeRoom) return;
+  activeRoom.addEventListener("state", (e) => {
     const payload = e.detail;
     if (
       !payload ||
@@ -467,19 +593,13 @@ function wireRoom() {
       !Array.isArray(payload.state?.players)
     )
       return;
-    snapshot = payload;
-    game = byId[payload.gameId];
-    viewer = payload.viewer;
-    revision = payload.revision;
-    matchId = payload.matchId;
-    covered = false;
-    renderGame();
-    if (payload.feedback && payload.feedback.id !== lastFeedback) {
-      lastFeedback = payload.feedback.id;
-      toast(payload.feedback.message);
+    if (room !== activeRoom) {
+      if (pendingConnection?.room === activeRoom) pendingConnection.snapshot = payload;
+      return;
     }
+    applyRoomSnapshot(payload);
   });
-  room.addEventListener("action", (e) => {
+  activeRoom.addEventListener("action", (e) => {
     if (
       room !== activeRoom ||
       mode !== "host" ||
@@ -510,10 +630,10 @@ function wireRoom() {
       broadcast(playerIndex);
     }
   });
-  room.addEventListener("error", (e) => {
-    if (room === activeRoom) toast(e.detail);
+  activeRoom.addEventListener("error", (e) => {
+    if (room === activeRoom || pendingConnection?.room === activeRoom) toast(e.detail);
   });
-  room.addEventListener("disconnect", (e) => {
+  activeRoom.addEventListener("disconnect", (e) => {
     if (room !== activeRoom) return;
     disconnected = e.detail.message;
     lastRoomCode = e.detail.code || lastRoomCode;
@@ -521,67 +641,124 @@ function wireRoom() {
     else renderLobby();
   });
 }
-async function createRoom(g, name) {
-  clearBotSession();
-  room?.close();
-  state = null;
-  snapshot = null;
-  mode = "host";
-  game = g;
-  selectedGame = g.id;
-  roster = [];
-  disconnected = "";
-  room = new NetworkRoom();
-  wireRoom();
+async function connectRoom({g, name, code, form}) {
+  cancelPendingConnection();
+  const attempt = {room: new NetworkRoom(), form, label: g ? 'Create room' : 'Join room', allowUnsaved: saveFailed};
+  pendingConnection = attempt;
+  connectionBusy(attempt, true);
+  wireRoom(attempt.room);
   try {
-    await room.host(name);
-    renderLobby();
-    window.scrollTo({ top: 0, behavior: "instant" });
-  } catch (e) {
-    room.close();
-    room = null;
-    mode = "home";
-    game = null;
-    home();
-    throw e;
-  }
-}
-function openJoin(code = "") {
-  openModal(
-    `<div class="dialog-icon">⌘</div><h2>Pull up a chair.</h2><p class="dialog-sub">Ask your host for the four-character room code.</p><form id="join-form"><div class="field"><label for="guest-name">Your name</label><input id="guest-name" maxlength="24" required value="Player" autocomplete="nickname"></div><div class="field"><label for="room-code">Room code</label><input id="room-code" maxlength="4" minlength="4" required value="${esc(code)}" placeholder="AB23" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.15em"></div>${button("Join room", 'type="submit"', "primary full")}</form>`,
-    "Join a room",
-  );
-  modalContent.querySelector("#join-form").onsubmit = async (e) => {
-    e.preventDefault();
-    const b = e.target.querySelector("button");
-    b.disabled = true;
-    b.textContent = "Connecting…";
-    room?.close();
-    room = new NetworkRoom();
+    const lobby = g ? await attempt.room.host(name) : await attempt.room.join(code, name);
+    if (pendingConnection !== attempt) return false;
+    // Keep the current table, including its in-memory progress, until the
+    // replacement really connects. A stale callback cannot close a newer room.
+    save();
+    if (state && mode !== 'guest' && saveFailed && !attempt.allowUnsaved)
+      throw new Error('Your current progress could not be saved. Export a save before switching tables.');
+    const previousRoom = room;
+    pendingConnection = null;
+    connectionBusy(attempt, false);
+    clearBotSession();
+    previousRoom?.close();
+    room = attempt.room;
     state = null;
     snapshot = null;
-    mode = "guest";
-    disconnected = "";
-    wireRoom();
-    try {
-      await room.join(
-        document.querySelector("#room-code").value,
-        document.querySelector("#guest-name").value,
-      );
-      closeModal();
-      if (!snapshot) renderLobby();
-      window.scrollTo({ top: 0, behavior: "instant" });
-    } catch (error) {
-      room.close();
-      room = null;
-      mode = "home";
-      game = null;
-      home();
-      toast(error.message);
-      b.disabled = false;
-      b.textContent = "Join room";
-    }
+    mode = g ? 'host' : 'guest';
+    game = g ?? null;
+    if (g) selectedGame = g.id;
+    roster = (attempt.lobby ?? lobby).players;
+    lastRoomCode = room.roomCode;
+    disconnected = '';
+    if (attempt.snapshot) applyRoomSnapshot(attempt.snapshot);
+    else renderLobby();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return true;
+  } catch (e) {
+    if (pendingConnection !== attempt) return false;
+    pendingConnection = null;
+    attempt.room.close();
+    throw e;
+  } finally {
+    connectionBusy(attempt, false);
+  }
+}
+async function createRoom(g, name, form) {
+  return connectRoom({g, name, form});
+}
+function joinCode(value) {
+  const text = String(value ?? '').trim();
+  const code = normalizeRoomCode(text.replace(/\s/g, ''));
+  if (code) return code;
+  try {
+    const url = new URL(text);
+    if (!['http:', 'https:'].includes(url.protocol) && !(url.protocol === 'gachapan:' && url.hostname === 'room')) return '';
+    const codes = url.searchParams.getAll('room');
+    return codes.length === 1 ? normalizeRoomCode(codes[0]) : '';
+  } catch { return ''; }
+}
+function openJoin(code = "") {
+  if (code) joinDraft.code = code;
+  openModal(
+    `<div class="dialog-icon">⌘</div><h2>Pull up a chair.</h2><p class="dialog-sub">Ask your host for a room code or invite link.</p><form id="join-form"><div class="field"><label for="guest-name">Your name</label><input id="guest-name" maxlength="24" required value="${esc(joinDraft.name)}" autocomplete="nickname" enterkeyhint="next"></div><div class="field"><label for="room-code">Room code or invite link</label><input id="room-code" maxlength="2048" required value="${esc(joinDraft.code)}" placeholder="AB23" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="room-code-hint"><p id="room-code-hint" class="form-note">Paste a four-character code or the full invite link.</p></div>${button("Join room", 'type="submit"', "primary full")}</form>`,
+    "Join a room",
+  );
+  modalContent.querySelector('#guest-name').oninput = e => { joinDraft.name = e.target.value; };
+  modalContent.querySelector('#room-code').oninput = e => { joinDraft.code = e.target.value; };
+  modalContent.querySelector("#join-form").onsubmit = async (e) => {
+    e.preventDefault();
+    joinDraft.name = e.target.elements['guest-name'].value.trim();
+    const normalized = joinCode(e.target.elements['room-code'].value);
+    if (!joinDraft.name) { toast('Enter your name before joining a room.'); return; }
+    if (!normalized) { toast('Enter exactly four room-code characters, or paste a valid invite link.'); return; }
+    joinDraft.code = normalized;
+    const connect = async () => {
+      openJoin(normalized);
+      const form = modalContent.querySelector('#join-form');
+      try {
+        if (await connectRoom({name: joinDraft.name, code: normalized, form})) closeModal();
+      } catch (error) { toast(error.message); }
+    };
+    const recovering = mode === 'guest' && disconnected &&
+      normalized === normalizeRoomCode(room?.roomCode || lastRoomCode);
+    if (recovering) connect();
+    else requestTableChange(connect, {actionLabel: 'Join another room'});
   };
+}
+function recoveryMarkup() {
+  return mode === 'host'
+    ? `<div class="recovery-controls">${state && game.localPlay ? button('Continue on one device', 'data-continue-local', 'small') : ''}${button('Create new room', 'data-new-room', 'small ghost')}</div>`
+    : button('Rejoin', 'data-rejoin', 'small');
+}
+function bindRecoveryControls() {
+  main.querySelector('[data-rejoin]')?.addEventListener('click', () => openJoin(room?.roomCode || lastRoomCode));
+  main.querySelector('[data-new-room]')?.addEventListener('click', () => openSetup(game?.id || selectedGame, 'host'));
+  main.querySelector('[data-continue-local]')?.addEventListener('click', () => {
+    if (mode !== 'host' || !disconnected || !state || !game.localPlay) return;
+    cancelPendingConnection();
+    const previousRoom = room;
+    room = null;
+    previousRoom?.close();
+    clearBotSession();
+    mode = 'local';
+    snapshot = null;
+    roster = [];
+    disconnected = '';
+    lastRoomCode = '';
+    sequences = [];
+    feedback = [];
+    lastFeedback = '';
+    revision = 0;
+    matchId = randomId();
+    if (!game.actions(state, viewer).length) {
+      const ready = state.players.findIndex((_, seat) => game.actions(state, seat).length);
+      if (ready >= 0) viewer = ready;
+    }
+    covered = localPrivacyKey(game, state, viewer, botSeats) !== null;
+    save();
+    renderGame();
+    window.scrollTo({top: 0, behavior: 'instant'});
+    focusGameControl();
+  });
 }
 function renderLobby() {
   handResizeObserver?.disconnect();
@@ -593,24 +770,34 @@ function renderLobby() {
   const rosterLabels = namesValid(roster.map(player => player.name), 1, 8);
   const valid =
     host &&
+    !disconnected &&
     roster.length >= g.players[0] &&
     roster.length <= g.players[1] &&
     roster.every((p) => p.connected);
-  main.innerHTML = `<section class="play-shell"><div class="lobby"><div class="eyebrow">${host ? "Your private table" : "You’re at the table"}</div><h2>${host ? esc(g.title) : "Waiting for the host"}</h2>${disconnected ? `<p class="disconnect">${esc(disconnected)}</p>` : ""}<div class="room-code" aria-label="Room code">${esc(code)}</div><div class="invite-actions">${button("Share invite", "data-share", "primary small")}${button("Copy invite link", "data-copy", "small ghost")}</div><p class="form-note">Share this code or invite link. ${host ? `This game needs ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players.` : "The host will choose and start the game."}</p><ul class="roster">${roster.map((p) => `<li><span>${esc(rosterLabels[p.index])}${p.index === 0 ? " · host" : ""}${p.index === room.playerIndex ? " · you" : ""}</span><small>${p.connected ? "Connected" : "Disconnected"}</small></li>`).join("")}</ul>${host ? button(valid ? "Everyone’s here · start game" : "Waiting for players…", `data-start-room ${valid ? "" : "disabled"}`, "primary full") : ""}<p class="form-note">The room closes if the host leaves or reloads. Guests may reload and rejoin in the same tab.</p>${button("Leave room", "data-leave", "ghost full")}</div></section>`;
-  main.querySelector("[data-copy]").onclick = () => copyInvite();
-  main.querySelector("[data-share]").onclick = () => shareRoomInvite();
+  main.innerHTML = `<section class="play-shell"><div class="lobby"><div class="eyebrow">${host ? "Your private table" : "You’re at the table"}</div><h2>${host ? esc(g.title) : "Waiting for the host"}</h2>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${recoveryMarkup()}</div>` : ""}${host && disconnected ? `<p class="form-note">Previous room: <strong>${esc(code)}</strong></p>` : `<div class="room-code" aria-label="Room code">${esc(code)}</div>`}${!disconnected ? `<div class="invite-actions">${button("Share invite", "data-share", "primary small")}${button("Copy invite link", "data-copy", "small ghost")}</div>` : ""}<p class="form-note">${disconnected ? host ? "This room has ended. Create a new room to play online." : "Rejoin the same room to recover your seat while the host keeps it open." : `Share this code or invite link. ${host ? `This game needs ${(g.players[0] === g.players[1] ? String(g.players[0]) : g.players.join("–"))} players.` : "The host will choose and start the game."}`}</p><ul class="roster">${roster.map((p) => `<li><span>${esc(rosterLabels[p.index])}${p.index === 0 ? " · host" : ""}${p.index === room.playerIndex ? " · you" : ""}</span><small>${disconnected ? host ? "Room ended" : p.connected ? "Last seen connected" : "Disconnected" : p.connected ? "Connected" : "Disconnected"}</small></li>`).join("")}</ul>${host ? button(valid ? `Start game · ${roster.length} players` : disconnected ? "Room disconnected" : roster.length > g.players[1] ? `Too many players · maximum ${g.players[1]}` : roster.some(p => !p.connected) ? "Waiting for players to rejoin" : `Waiting · ${Math.max(0, g.players[0] - roster.filter(p => p.connected).length)} more needed`, `data-start-room ${valid ? "" : "disabled"}`, "primary full") : ""}<p class="form-note">The room closes if the host leaves or reloads. Guests may reload and rejoin in the same tab.</p>${button("Leave room", "data-leave", "ghost full")}</div></section>`;
+  main.querySelector("[data-copy]")?.addEventListener("click", copyInvite);
+  main.querySelector("[data-share]")?.addEventListener("click", shareRoomInvite);
+  bindRecoveryControls();
   main.querySelector("[data-leave]").onclick = () => leave();
   main.querySelector("[data-start-room]")?.addEventListener("click", () => {
     if (!valid) return;
-    game = g;
-    state = g.setup(roster.map((p) => p.name));
-    matchId = randomId();
-    sequences = roster.map(() => 0);
-    feedback = [];
-    revision++;
-    room.lock();
-    save();
-    broadcast();
+    requestTableChange(() => {
+      if (!room || mode !== 'host' || roster.length < g.players[0] ||
+          roster.length > g.players[1] || !roster.every(player => player.connected)) {
+        toast('Wait until the required players are connected before starting.');
+        return;
+      }
+      game = g;
+      state = g.setup(roster.map((p) => p.name));
+      matchId = randomId();
+      sequences = roster.map(() => 0);
+      feedback = [];
+      revision++;
+      room.lock();
+      save();
+      broadcast();
+      closeModal();
+    }, {replaceSaved: true, keepRoom: true, actionLabel: 'Start room game', title: 'Replace the saved table?'});
   });
 }
 function broadcast(playerIndex = null) {
@@ -670,7 +857,7 @@ function openGameMenu() {
   const s = mode === "local" ? localPayload().state : snapshot?.state;
   if (!s) return;
   const network = mode !== "local";
-  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : saveFailed ? "Progress is not saved. Export a save before leaving." : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network ? button("Share invite", "data-menu-share", "ghost") + button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${!network && botSeats.length ? `<section class="bot-menu-settings" aria-label="Bot settings">${botToolbarMarkup(true)}<p class="form-note">${esc(botNote(game.id))}</p></section>` : ""}${historyMarkup(s)}</div>`, "Game menu");
+  openModal(`<div class="game-menu"><div class="eyebrow">${esc(game.title)}</div><h2>Game menu</h2><p class="form-note">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : saveFailed ? "Progress is not saved. Export a save before leaving." : "One device · progress saves automatically"}</p><nav class="game-menu-actions" aria-label="Game options">${button("How to play", "data-menu-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-menu-export", "ghost") : ""}${network && !disconnected ? button("Share invite", "data-menu-share", "ghost") + button("Copy invite", "data-menu-copy", "ghost") : ""}${button("Join a room", "data-menu-join", "ghost")}${button(network ? "Leave room" : "Collection", "data-menu-leave", "ghost")}</nav>${!network && botSeats.length ? `<section class="bot-menu-settings" aria-label="Bot settings">${botToolbarMarkup(true)}<p class="form-note">${esc(botNote(game.id))}</p></section>` : ""}${historyMarkup(s)}</div>`, "Game menu");
   bindBotControls(modalContent);
   modalContent.querySelector('[data-menu-rules]').onclick = () => rules(game);
   modalContent.querySelector('[data-menu-export]')?.addEventListener('click', exportSave);
@@ -817,7 +1004,7 @@ function openHandPreview(index) {
   const actionLabel = action?.id.startsWith("play:") ? `Play ${card.title}`
     : action && payload.state.choice?.kind === "summon" ? `Summon ${card.title}`
     : action?.label;
-  openModal(`<div class="hand-preview" data-hand-preview><div class="hand-preview-nav">${button("←", `data-hand-previous aria-label="Previous card" ${index ? "" : "disabled"}`, "small ghost")}<span>${index + 1} / ${hand.cards.length}</span>${button("→", `data-hand-next aria-label="Next card" ${index < hand.cards.length - 1 ? "" : "disabled"}`, "small ghost")}</div><h2 tabindex="-1">${esc(card.title)}</h2><div class="hand-preview-art">${face(card)}</div>${card.type ? `<span class="card-type">${esc(card.type)}</span>` : ""}<p class="hand-preview-text">${esc(card.text || "")}</p>${!action ? '<p class="form-note">This card isn’t available for the current decision.</p>' : ""}<div class="hand-preview-actions">${action ? button(esc(actionLabel), "data-hand-confirm", "primary") : ""}${button("Back to hand", "data-hand-back", "ghost")}</div></div>`, `${card.title} · hand preview`);
+  openModal(`<div class="hand-preview" data-hand-preview><div class="hand-preview-nav">${button("←", `data-hand-previous aria-label="Previous card" ${index ? "" : "disabled"}`, "small ghost")}<span>${index + 1} / ${hand.cards.length}</span>${button("→", `data-hand-next aria-label="Next card" ${index < hand.cards.length - 1 ? "" : "disabled"}`, "small ghost")}</div><h2 tabindex="-1">${esc(card.title)}</h2><div class="hand-preview-art">${face(card)}</div>${card.type ? `<span class="card-type">${esc(card.type)}</span>` : ""}<p class="hand-preview-text">${esc(card.text || "")}</p>${disconnected ? '<p class="form-note">Reconnect to play cards. You can still read your hand.</p>' : !action ? '<p class="form-note">This card isn’t available for the current decision.</p>' : ""}<div class="hand-preview-actions">${action ? button(esc(actionLabel), "data-hand-confirm", "primary") : ""}${button("Back to hand", "data-hand-back", "ghost")}</div></div>`, `${card.title} · hand preview`);
   modalContent.querySelector('[data-hand-previous]').onclick = () => openHandPreview(index - 1);
   modalContent.querySelector('[data-hand-next]').onclick = () => openHandPreview(index + 1);
   modalContent.querySelector('[data-hand-back]').onclick = closeModal;
@@ -850,14 +1037,16 @@ modal.addEventListener('close', () => {
   card?.focus({preventScroll: true});
   card?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 });
+modal.addEventListener('close', () => dialogFocus.returnFocus());
 function actionMarkup(a, index) {
+  const disabled = disconnected ? ' disabled' : '';
   if (a.input)
-    return `<form class="input-action" data-input-action="${index}" data-draft-action="${esc(a.id)}"><label for="move-value">${esc(a.input.label)}</label><input id="move-value" name="value" required maxlength="${a.input.maxLength || 80}" placeholder="${esc(a.input.placeholder || "")}">${button(esc(a.label), 'type="submit"', "dark")}</form>`;
+    return `<form class="input-action" data-input-action="${index}" data-draft-action="${esc(a.id)}"><label for="move-value">${esc(a.input.label)}</label><input id="move-value" name="value"${disabled} required maxlength="${a.input.maxLength || 80}" placeholder="${esc(a.input.placeholder || "")}">${button(esc(a.label), 'type="submit"' + disabled, "dark")}</form>`;
   if (a.card)
-    return `<button class="action-card ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"><div class="card-face">${face(a.card)}</div><strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
+    return `<button class="action-card ${esc((a.card.type || "").toLowerCase())}" data-action="${index}"${disabled}><div class="card-face">${face(a.card)}</div><strong>${esc(a.label)}</strong>${a.card.text ? `<p>${esc(a.card.text)}</p>` : ""}</button>`;
   return button(
     esc(a.label),
-    `data-action="${index}"`,
+    `data-action="${index}"${disabled}`,
     a.id === "end" ? "dark end-turn" : a.id === "stop" ? "dark" : "",
   );
 }
@@ -904,25 +1093,32 @@ function renderGame() {
   const usedActions = new Set();
   const hand = tables.find(t => t.kind === "hand");
   const handCards = hand?.cards.map((card, cardIndex) => {
-    const index = disconnected ? -1 : actions.findIndex(a => a.id === card.actionId);
+    const index = actions.findIndex(a => a.id === card.actionId);
     if (index >= 0) usedActions.add(index);
-    return handCardMarkup(card, cardIndex, hand.cards.length, index >= 0 ? actions[index] : null);
+    return handCardMarkup(card, cardIndex, hand.cards.length, !disconnected && index >= 0 ? actions[index] : null);
   }).join("");
   const decidingWithHand = usedActions.size > 0;
   const spreadControl = hand ? button("Spread", 'data-hand-spread aria-pressed="false" aria-controls="hand-cards"', "small ghost") : "";
   const headerTools = !network && !covered && localPrivacyKey(game, state, viewer, botSeats) !== null ? button("Hide my screen", "data-hide", "small ghost") : "";
   const headerControls = headerTools ? `<div class="status-tools">${headerTools}</div>` : "";
-  const decisionActions = show && !disconnected ? actions.map((a, i) => {
+  const decisionActions = show ? actions.map((a, i) => {
     if (usedActions.has(i) || (tabletop && a.id === "end")) return "";
-    return a.id.startsWith("attack:") ? button(esc(a.label), `data-action="${i}"`, "dark") : actionMarkup(a, i);
+    return a.id.startsWith("attack:") ? button(esc(a.label), `data-action="${i}"${disconnected ? ' disabled' : ''}`, "dark") : actionMarkup(a, i);
   }).join("") : "";
   const decisionSignature = JSON.stringify([viewer, s.phase, actions.map(a => a.id)]);
+  const recentEvent = show && !s.winner && !['bahamut', 'henken'].includes(game.id) && s.log.length
+    ? `<p class="recent-event" data-recent-event><strong>Last move:</strong> ${esc(s.log.at(-1))}</p>` : '';
   let decisionHand = "";
   let tableHand = "";
   let primaryContext = "";
   const moveContext = tables.find(t => t.kind === "resolving") || (s.winner ? tables.find(t => t.kind === "last-move") : null);
   const boardMarkup = tables.map((t, tableIndex) => {
     if (["discard", "resolving", "last-move"].includes(t.kind)) return "";
+    if (t.kind === 'selection-summary') {
+      const summary = `<section class="board-section selection-summary" data-section="selection-summary"><h4>${esc(t.title)}</h4><dl>${t.entries.map(entry => `<div><dt>${esc(entry.label)}</dt><dd>${esc(entry.value)}</dd></div>`).join('')}</dl></section>`;
+      if (!s.winner) { primaryContext += summary; return ''; }
+      return summary;
+    }
     if (game.id === "bahamut" && t.kind === "player" && !t.cards.length) return "";
     const title = game.id === "bahamut" && t.kind === "player" ? `${s.players[tableIndex].name}’s creatures` : t.title;
     const heading = t.kind === "hand"
@@ -944,7 +1140,7 @@ function renderGame() {
     }
     return markup;
   }).join("");
-  const decisionsMarkup = show && (!s.winner || moveContext) && (!tabletop || moveContext || decisionActions || disconnected) ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="${s.winner ? "Final move" : "Game decisions"}"><h3>${s.winner ? "Final move" : actions.length ? network ? "Your move" : `${esc(s.players[viewer].name)}’s move` : "Waiting for the other players"}</h3>${primaryContext ? `<div class="decision-reference">${primaryContext}</div>` : ""}${moveContext ? `<div class="decision-context" data-move-context><h4>${esc(moveContext.title)}</h4>${moveContext.cards.map(cardMarkup).join("")}${moveContext.description ? `<p class="move-summary">${esc(moveContext.description)}</p>` : ""}</div>` : ""}<div class="actions-row">${disconnected ? '<p class="empty">Reconnect to continue.</p>' : (decisionActions || decidingWithHand) ? decisionActions : network || s.winner ? "" : `<p class="empty">${botSeats.length ? 'Waiting for the next move. Bots play automatically; select another human seat if needed.' : 'Select the next player below and pass the device.'}</p>`}</div>${decisionHand}</section>` : "";
+  const decisionsMarkup = show && (!s.winner || moveContext) && (!tabletop || moveContext || decisionActions || disconnected) ? `<section class="actions-area decision-area" data-decisions="${esc(decisionSignature)}" tabindex="-1" aria-label="${s.winner ? "Final move" : "Game decisions"}"><h3>${s.winner ? "Final move" : disconnected ? "Reconnect to make a move" : actions.length ? network ? "Your move" : `${esc(s.players[viewer].name)}’s move` : "Waiting for the other players"}</h3>${primaryContext ? `<div class="decision-reference">${primaryContext}</div>` : ""}${moveContext ? `<div class="decision-context" data-move-context><h4>${esc(moveContext.title)}</h4>${moveContext.cards.map(cardMarkup).join("")}${moveContext.description ? `<p class="move-summary">${esc(moveContext.description)}</p>` : ""}</div>` : ""}${disconnected ? '<p class="reconnect-note">Your table is still visible. Rejoin the room to continue playing.</p>' : ""}<div class="actions-row">${(decisionActions || decidingWithHand) ? decisionActions : disconnected || network || s.winner ? "" : `<p class="empty">${botSeats.length ? 'Waiting for the next move. Bots play automatically; select another human seat if needed.' : 'Select the next player below and pass the device.'}</p>`}</div>${decisionHand}</section>` : "";
   const visualSupplies = stats.length > 0 && stats.every(x => x.visual);
   const hasTurnHistory = stats.some(x => x.visual === "turn");
   const countersTag = visualSupplies ? "footer" : "div";
@@ -956,8 +1152,8 @@ function renderGame() {
   const scoresMarkup = `<${countersTag} class="score-row${visualSupplies ? " table-supplies" : ""}" aria-label="Table counters">${stats.map(counterMarkup).join("")}</${countersTag}>`;
   const tableState = tabletop ? `<div class="table-state"><div class="score-row table-supplies resource-piles table-resources" aria-label="Game resources">${stats.filter(x => !["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${duelPlayersMarkup(s, network)}</div>` : "";
   const endIndex = actions.findIndex(a => a.id === "end");
-  const handDock = tabletop && show ? `<footer class="hand-dock" aria-label="Your cards and turn controls"><div class="score-row table-supplies resource-piles hand-piles" aria-label="Deck and discard">${stats.filter(x => ["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${tableHand}<div class="turn-control">${!disconnected && endIndex >= 0 ? actionMarkup(actions[endIndex], endIndex) : ""}</div></footer>` : "";
-  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : `One device · ${esc(s.players[viewer]?.name)}`}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Share invite", "data-share", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${button("Rejoin", "data-rejoin", "small")}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}${botPanelMarkup()}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2><span class="save-mark${saveFailed && !network ? " save-warning" : ""}">${network ? "Private room" : saveFailed ? "Progress not saved · export a save from the menu" : "✓ Progress saved"}</span></div>${headerControls}</div>${tabletop ? tableState : decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${tabletop ? "" : !network ? `<div class="seat-row" role="group" aria-label="Choose a player"><span>Playing as ${esc(s.players[viewer].name)} · tap a player to switch:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" ${botSeats.includes(i) ? 'disabled aria-label="' + esc(p.name) + ' · Local bot"' : `data-seat="${i}" aria-pressed="${viewer === i}"`}>${esc(p.name)}${botSeats.includes(i) ? ' · Bot' : ''}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? botSeats.includes(i) ? "Bot can act" : "Can act" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="${tabletop ? "battlefield" : "game-board"}">${tabletop ? decisionsMarkup + `<div class="game-board">${boardMarkup || '<p class="empty battlefield-empty">Play creatures to build your board.</p>'}</div>` : boardMarkup}</div>`}${tabletop ? handDock : visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
+  const handDock = tabletop && show ? `<footer class="hand-dock" aria-label="Your cards and turn controls"><div class="score-row table-supplies resource-piles hand-piles" aria-label="Deck and discard">${stats.filter(x => ["deck", "discard"].includes(x.visual)).map(counterMarkup).join("")}</div>${tableHand}<div class="turn-control">${endIndex >= 0 ? actionMarkup(actions[endIndex], endIndex) : ""}</div></footer>` : "";
+  main.innerHTML = `<section class="play-shell game-${game.id}" data-game="${game.id}" data-viewer="${viewer}" data-match="${esc(matchId)}" style="--game-accent:${game.color}"><header class="play-top"><button class="brand game-home" data-game-home aria-label="Gachapan · return to collection"><img src="./assets/capsule.svg" alt="" width="32" height="32"><span>gachapan<span class="brand-dot">.</span></span></button><div class="play-title"><span class="play-emblem" aria-hidden="true">${coverArt(game.id,{eager:true})}</span><div><h1>${esc(game.title)}</h1><p class="form-note" style="margin:4px 0 0">${network ? `Room ${esc(room?.roomCode || lastRoomCode)} · ${esc(s.players[viewer]?.name)}` : `One device · ${esc(s.players[viewer]?.name)}`}</p></div></div><button class="game-menu-toggle" data-game-menu aria-label="Open game menu" aria-haspopup="dialog"><span aria-hidden="true">☰</span></button><div class="play-tools">${button("How to play", "data-game-rules", "ghost")}${game.localPlay && (!network || mode === "host") ? button("Export save", "data-export", "ghost") : ""}${network ? button("Share invite", "data-share", "ghost") : ""}${button(network ? "Leave room" : "Collection", "data-leave", "ghost")}</div></header>${disconnected ? `<div class="disconnect">${esc(disconnected)} ${recoveryMarkup()}</div>` : ""}${offline.length ? `<div class="disconnect">${esc(offline.map((p) => s.players[p.index]?.name || p.name).join(", "))} disconnected. Their seats are reserved for rejoining.</div>` : ""}${resultMarkup(game, s, {network, isHost: mode === "host"})}${botPanelMarkup()}<div class="play-status${headerControls ? " has-controls" : ""}"><div class="status-message" role="status" aria-live="polite"><h2>${esc(game.status(s, viewer))}</h2>${recentEvent}<span class="save-mark${saveFailed && !network ? " save-warning" : ""}">${network ? "Private room" : saveFailed ? "Progress not saved · export a save from the menu" : "✓ Progress saved"}</span></div>${headerControls}</div>${tabletop ? tableState : decisionsMarkup}${visualSupplies ? "" : scoresMarkup}${tabletop ? "" : !network ? `<div class="seat-row" role="group" aria-label="Choose a player"><span>Playing as ${esc(s.players[viewer].name)} · tap a player to switch:</span>${s.players.map((p, i) => `<button class="seat ${viewer === i ? "active" : ""}" ${botSeats.includes(i) ? 'disabled aria-label="' + esc(p.name) + ' · Local bot"' : `data-seat="${i}" aria-pressed="${viewer === i}"`}>${esc(p.name)}${botSeats.includes(i) ? ' · Bot' : ''}${state.winner ? "" : `<span class="seat-count">${game.actions(state, i).length ? botSeats.includes(i) ? "Bot can act" : "Can act" : "Waiting"}</span>`}</button>`).join("")}</div>` : ""}${!show ? `<div class="privacy"><div class="privacy-capsule" aria-hidden="true"><img src="./assets/capsule.svg" alt="" width="78" height="78"><span>✦</span></div><h2>Pass to ${esc(s.players[viewer].name)}.</h2><p>Other players, look away. Only ${esc(s.players[viewer].name)} should reveal this screen.${game.id === "taboo" ? " Read everyone else’s taboos silently; never show a player their own taboo." : ""}</p>${button("I’m " + esc(s.players[viewer].name) + " · show my screen", "data-reveal", "primary")}</div>` : `<div class="${tabletop ? "battlefield" : "game-board"}">${tabletop ? decisionsMarkup + `<div class="game-board">${boardMarkup || '<p class="empty battlefield-empty">Play creatures to build your board.</p>'}</div>` : boardMarkup}</div>`}${tabletop ? handDock : visualSupplies ? scoresMarkup : ""}${hasTurnHistory ? "" : historyMarkup(s)}</section>`;
   animateTable(main, previousTable);
   bindHand(main.querySelector('.hand-scroll'), previousHandLayout);
   const currentInput = main.querySelector('[data-draft-action] input');
@@ -1027,13 +1223,11 @@ function renderGame() {
   main.querySelector("[data-export]")?.addEventListener("click", exportSave);
   main.querySelector("[data-copy]")?.addEventListener("click", copyInvite);
   main.querySelector("[data-share]")?.addEventListener("click", shareRoomInvite);
-  main
-    .querySelector("[data-rejoin]")
-    ?.addEventListener("click", () => openJoin(room?.roomCode || lastRoomCode));
+  bindRecoveryControls();
   main.querySelectorAll("[data-seat]").forEach(
     (b) =>
       (b.onclick = () => {
-        if (botSeats.includes(Number(b.dataset.seat))) return;
+        if (Number(b.dataset.seat) === viewer || botSeats.includes(Number(b.dataset.seat))) return;
         viewer = Number(b.dataset.seat);
         covered = localPrivacyKey(game, state, viewer, botSeats) !== null;
         save();
@@ -1080,6 +1274,7 @@ function applyLocalMove(packet, seat) {
   renderGame();
 }
 function move(action, value) {
+  if (disconnected) { toast('Rejoin the room before making a move.'); return; }
   try {
     const packet = {
       type: "move",
@@ -1102,29 +1297,36 @@ function move(action, value) {
 }
 async function exportSave() {
   if (!state || !game.localPlay) return;
+  return exportTableSnapshot(localSaveData());
+}
+async function exportTableSnapshot(data) {
+  return exportSaveText(`gachapan-${data.gameId}-save.json`, JSON.stringify(data, null, 2));
+}
+async function exportUnreadableSave() {
+  readSave();
+  if (unreadableSave === null) { toast('There is no unreadable save to back up.'); return; }
+  return exportSaveText('gachapan-save-backup.json', unreadableSave, 'Backup exported. Keep this original file before replacing the saved table.');
+}
+async function exportSaveText(filename, text, notice = 'Save exported. It includes all hands; keep it private.') {
   if (isNative()) {
     try {
-      await shareSave(`gachapan-${game.id}-save.json`, JSON.stringify(localSaveData(), null, 2));
-    } catch (error) { toast(`Could not share save: ${error.message}`); }
+      await shareSave(filename, text);
+    } catch (error) {
+      if (error.name !== 'AbortError' && error.message !== 'Share canceled') toast(`Could not share save: ${error.message}`);
+    }
     return;
   }
   const blob = new Blob(
-    [
-      JSON.stringify(
-        localSaveData(),
-        null,
-        2,
-      ),
-    ],
+    [text],
     { type: "application/json" },
   );
   const url = URL.createObjectURL(blob),
     a = document.createElement("a");
   a.href = url;
-  a.download = `gachapan-${game.id}-save.json`;
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast("Save exported. It includes all hands; keep it private.");
+  toast(notice);
 }
 async function shareRoomInvite() {
   if (!room) return;
@@ -1166,10 +1368,13 @@ function leave() {
     }
   }
   if (room) {
+    if (mode === 'host' && state) save();
+    const unsavedHost = mode === 'host' && state && saveFailed;
     openModal(
-      `<h2>Leave this table?</h2><p class="dialog-sub">${mode === "host" ? game.localPlay ? "Leaving closes the room for everyone. Your game is saved here for single-device play." : "Leaving closes the room for everyone and ends this game." : "You can rejoin from this tab while the host keeps the room open."}</p>${button("Leave room", "data-confirm-leave", "primary full")}`,
+      `<h2>Leave this table?</h2><p class="dialog-sub">${mode === "host" ? !state ? "Leaving closes the room for everyone. No game has started yet." : unsavedHost ? "Leaving closes the room for everyone. Your latest progress is not saved; export a save to keep this table." : game.localPlay ? "Leaving closes the room for everyone. Your game is saved here for single-device play." : "Leaving closes the room for everyone and ends this game." : "You can rejoin from this tab while the host keeps the room open."}</p>${unsavedHost ? button('Export current save', 'data-leave-export', 'ghost full') : ''}${button(unsavedHost ? "Leave room without saving" : "Leave room", "data-confirm-leave", "primary full")}`,
       "Leave room",
     );
+    modalContent.querySelector('[data-leave-export]')?.addEventListener('click', exportSave);
     modalContent.querySelector("[data-confirm-leave]").onclick = () => {
       closeModal();
       goHome();
@@ -1177,6 +1382,7 @@ function leave() {
   } else goHome();
 }
 function goHome() {
+  cancelPendingConnection();
   save();
   clearBotSession();
   room?.close();
@@ -1192,41 +1398,18 @@ function goHome() {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 function bindCommon() {
-  main
-    .querySelector("[data-import]")
-    ?.addEventListener("click", () => main.querySelector("#save-file").click());
+  main.querySelectorAll('[data-import]').forEach(control =>
+    control.addEventListener('click', () => main.querySelector('#save-file').click()));
+  main.querySelector('[data-save-backup]')?.addEventListener('click', exportUnreadableSave);
   main.querySelector("#save-file")?.addEventListener("change", async (e) => {
     try {
       const file = e.target.files[0];
       if (!file) return;
-      if (file.size > 500000) throw new Error("That save is too large.");
-      const v = JSON.parse(await file.text()),
-        g = byId[v.gameId];
-      if (g && !g.localPlay)
-        throw new Error("This game does not support single-device saves.");
-      if (
-        v.version !== 1 ||
-        !g ||
-        v.state?.game !== g.id ||
-        !Array.isArray(v.state.players) ||
-        v.state.players.length < g.players[0] ||
-        v.state.players.length > g.players[1] ||
-        v.state.players.some(
-          (p) => typeof p.name !== "string" || !p.name.trim() || Array.from(p.name).length > 24,
-        ) ||
-        !Array.isArray(v.state.log)
-      )
-        throw new Error("That is not a valid Gachapan save.");
-      for (let i = 0; i < v.state.players.length; i++) {
-        g.actions(v.state, i);
-        g.table(g.view(v.state, i), i);
-        g.status(v.state, i);
-      }
-      localStorage.setItem(SAVE, JSON.stringify(v));
-      restore();
-      toast("Saved game restored for one-device play.");
+      importTable(await readImportedSave(file));
     } catch (error) {
       toast(error.message || "That save could not be opened.");
+    } finally {
+      e.target.value = '';
     }
   });
   main
@@ -1245,6 +1428,7 @@ function bindCommon() {
       (b.onclick = () => {
         filter = b.dataset.filter;
         home();
+        main.querySelector(`[data-filter="${filter}"]`)?.focus({preventScroll: true});
         document
           .querySelector("#collection")
           .scrollIntoView({ block: "start" });
@@ -1259,6 +1443,26 @@ document.querySelector("[data-home]").onclick = () => {
   }
 };
 document.querySelector("header [data-join]").onclick = () => openJoin();
+function protectPrivateScreen() {
+  cancelPendingConnection();
+  if (!state) return;
+  save();
+  if (mode === 'local' && localPrivacyKey(game, state, viewer, botSeats) !== null) {
+    const changed = !covered || modal.open;
+    covered = true;
+    closeModal();
+    if (changed) renderGame();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) protectPrivateScreen();
+});
+window.addEventListener('beforeunload', event => {
+  if (!isNative() && (room?.isHost || (state && mode !== 'guest' && saveFailed))) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 setInterval(() => {
   if (!state || mode === "guest" || !game?.tick) return;
   const next = game.tick(state);
@@ -1280,11 +1484,7 @@ setupNative({
     else minimizeApp().catch(error => toast(error.message));
   },
   onBackground() {
-    if (!state) return;
-    save();
-    covered = mode === "local" && localPrivacyKey(game, state, viewer, botSeats) !== null;
-    closeModal();
-    renderGame();
+    protectPrivateScreen();
   },
   onRoom(code) {
     // A link must never silently replace an active table.

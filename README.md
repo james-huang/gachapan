@@ -39,11 +39,11 @@ All nine playable games offer **Play game → One device** for local play, JavaS
 
 **Local bots:** Set any local seat to **Local bot**, or click **Fill other seats with bots**. Keep at least one human. Bots run entirely in browser JavaScript and use only their own filtered player view. Pause/resume them at the table; seat assignments and pause settings survive saves and rematches. Party bots provide written verses, eating gestures or conversation starters. Human performances, Taboo judgments and unfamiliar Word Hive words need a person’s help through the bot panel. See [bot strategies and limits](docs/bots.md).
 
-Every game saves automatically in the browser. **Export save** downloads the full table, including private hands. **Import a save** in the collection restores it for one-device play, and **Resume game** reopens the saved table. Existing version 1 saves can be resumed or imported for any playable game. The browser keeps the most recent game, not a permanent history.
+Every game saves automatically in the browser. **Export save** downloads the full table, including private hands. **Import a save** in the collection restores it for one-device play, and **Resume game** appears above the introduction when a table is saved. Existing version 1 saves can be resumed or imported for any playable game. The browser keeps one table; starting or importing over unfinished progress offers an export and an explicit replacement choice. Unreadable saved data is retained with a backup action instead of breaking the collection. Shared private screens are covered when the browser or app goes into the background.
 
 ## Play online
 
-Choose **Play game → Host online** and enter your name to create a room. Share the room code or invite link; friends choose **Join a room**. Start when the required number of players is connected. The host chooses the game and takes the first seat.
+Choose **Play game → Host online** and enter your name to create a room. Share the room code or invite link; friends choose **Join a room** and can paste either one. Start when the required number of players is connected. The host chooses the game and takes the first seat. Canceling or failing a replacement connection leaves the previous table intact. Disconnected guests retain a read-only view and can rejoin; a host whose room has ended can continue the saved match on one device or create a new online room.
 
 The host holds authoritative state. Each connection receives a separate filtered view and only legal actions for that seat. Guest actions are validated against the current decision window; room and match identifiers prevent replay across games. Simultaneous votes and race claims use host arrival order. Keep the host tab open. Guests can reload and rejoin from the same browser tab; a host reload ends the room. The host’s saved table can be resumed on one device.
 
@@ -96,6 +96,7 @@ All asset and module paths are relative, so the build works at the custom-domain
 ## Research and implementation notes
 
 - [December 9 usability review, screenshots, and delivery report](docs/usability-review/index.html)
+- [Second usability pass: navigation, recovery, accessibility, and game feedback](docs/usability-review/round-two/index.html)
 - [Implementation plan and completed phases](docs/implementation-plan.md)
 - [Game catalog, sources, and adaptation choices](docs/catalog.md)
 - [Game-module architecture](docs/architecture.md)

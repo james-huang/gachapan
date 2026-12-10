@@ -3,6 +3,7 @@ import {_android as android, expect} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {confirmTableChange} from './table-change-driver.mjs';
 
 const adb = path.join(process.env.ANDROID_HOME || path.join(process.env.HOME, 'Library/Android/sdk'), 'platform-tools/adb');
 const device = (await android.devices()).find(d => !process.env.ANDROID_SERIAL || d.serial() === process.env.ANDROID_SERIAL);
@@ -30,6 +31,7 @@ try {
   await page.locator('[data-play="bahamut"]').click();
   await page.locator('[data-fill-bots]').click();
   await page.locator('#setup-form button[type=submit]').click();
+  await confirmTableChange(page);
   await expect(page.locator('[data-hide], [data-reveal]')).toHaveCount(0);
   await expect(page.locator('.bot-panel')).toBeHidden();
   await page.locator('[data-game-menu]').click();

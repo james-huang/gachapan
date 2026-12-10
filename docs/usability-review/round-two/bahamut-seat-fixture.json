@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "gameId": "bahamut",
+  "state": {
+    "game": "bahamut",
+    "players": [
+      {
+        "name": "Alex",
+        "life": 4,
+        "books": 2,
+        "field": [],
+        "hand": [
+          "goblin",
+          "knife",
+          "broom",
+          "swap",
+          "blackcat"
+        ]
+      },
+      {
+        "name": "Morgan",
+        "life": 4,
+        "books": 2,
+        "field": [],
+        "hand": [
+          "destroy",
+          "hourglass",
+          "silvercat",
+          "bahamut",
+          "summon"
+        ]
+      }
+    ],
+    "deck": [
+      "dart",
+      "crow",
+      "glasses",
+      "crystal",
+      "baby",
+      "revive"
+    ],
+    "discard": [],
+    "reserve": 2,
+    "turn": 1,
+    "turnNumber": 1,
+    "cardNumber": 0,
+    "plays": 1,
+    "phase": "play",
+    "resolving": null,
+    "lastMove": null,
+    "choice": null,
+    "attacks": [],
+    "cancelVotes": {},
+    "draw": false,
+    "winner": null,
+    "log": [
+      "The battle begins. The opening player has one play and does not draw."
+    ]
+  },
+  "viewer": 1,
+  "savedAt": 1796882027020,
+  "botSeats": [],
+  "botsPaused": false
+}

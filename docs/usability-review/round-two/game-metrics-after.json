@@ -1,0 +1,84 @@
+{
+  "henken-submitted": {
+    "height": 876,
+    "overflow": 0,
+    "status": "Choice submitted. Waiting for 2 other players.",
+    "recentEvent": null,
+    "actions": []
+  },
+  "rhyme-submitted": {
+    "height": 1573,
+    "overflow": 0,
+    "status": "Judgment submitted for “fantastic”. Waiting for 1 more judgment.",
+    "recentEvent": "Last move: Alex performs with “fantastic”.",
+    "actions": []
+  },
+  "taboo-judgment": {
+    "height": 962,
+    "overflow": 0,
+    "status": "Morgan: was flagged. Was their taboo broken?",
+    "recentEvent": null,
+    "actions": [
+      "Taboo was broken",
+      "No breach"
+    ]
+  },
+  "taboo-eliminated": {
+    "height": 1120,
+    "overflow": 0,
+    "status": "You’re eliminated, but can still talk, flag breaches and judge. Your taboo is revealed.",
+    "recentEvent": "Last move: Alex is eliminated. Taboo: Say “really”.",
+    "actions": [
+      "Flag Morgan · discuss breach",
+      "Flag Sam · discuss breach",
+      "Check whether time is up"
+    ]
+  },
+  "poiyone-assignments": {
+    "height": 844,
+    "overflow": 0,
+    "status": "Alex (parent) · 3 of 3: secretly choose Sam’s object.",
+    "recentEvent": null,
+    "actions": [
+      "TeapotAssign to Sam",
+      "HeadphonesAssign to Sam"
+    ]
+  },
+  "poiyone-guesses": {
+    "height": 844,
+    "overflow": 0,
+    "status": "Discuss together · 2 of 3: what did Alex choose for Morgan?",
+    "recentEvent": null,
+    "actions": [
+      "CloudGroup guess for Morgan",
+      "TeapotGroup guess for Morgan"
+    ]
+  },
+  "hive-submitted": {
+    "height": 1070,
+    "overflow": 0,
+    "status": "Judgment submitted for “MOUNTAIN”. Waiting for 1 more judgment.",
+    "recentEvent": null,
+    "actions": []
+  },
+  "jelly-bust": {
+    "height": 1026,
+    "overflow": 0,
+    "status": "Alex: take a color to start a run, or pass.",
+    "recentEvent": "Last move: Morgan busts on Violet and loses 1 card.",
+    "actions": [
+      "Take Violet · risk 1 cardTake this color and reveal the next card. A repeated run color loses the whole run.",
+      "Pass · end turn with no cards"
+    ]
+  },
+  "jelly-bank": {
+    "height": 1153,
+    "overflow": 0,
+    "status": "Alex: take a color to start a run, or pass.",
+    "recentEvent": "Last move: Morgan banks 2 cards.",
+    "actions": [
+      "Take Ocean · risk 1 cardTake this color and reveal the next card. A repeated run color loses the whole run.",
+      "Pass · end turn with no cards"
+    ]
+  }
+}
